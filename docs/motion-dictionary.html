@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모션 이름 사전 · UI 모션과 마이크로 인터랙션</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+<!-- 데모 공통 스타일 (단독 HTML 복사 때도 함께 들어갑니다) -->
+<style id="base">
+:root{--b:#2b7fff;--r:#ff4d2e;--g:#1fb45a;--y:#ffc21a;--k:#2f3338;--l:#dfe2e7;--m:#a9afb8;--sp:cubic-bezier(.34,1.56,.64,1);--eo:cubic-bezier(.2,.8,.2,1)}
+.cv{position:absolute;left:0;top:0;width:180px;height:116px;transform-origin:0 0;display:grid;place-items:center;overflow:hidden;color:var(--k);font:700 12px/1.3 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none}
+.cv *{box-sizing:border-box;margin:0}
+:where(.cv) i{display:block;font-style:normal}
+.cv svg{display:block}
+.cv button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.cv input{font:inherit;color:inherit}
+.cv .btn{background:var(--b);color:#fff;border-radius:9px;padding:9px 18px;white-space:nowrap}
+.cv .card{background:#fff;border-radius:10px;box-shadow:0 1px 4px #1b2a4414}
+.cv .ln{display:block;height:6px;border-radius:3px;background:var(--l)}
+.cv .phone{position:absolute;left:45px;top:10px;width:90px;height:116px;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 1px 6px #1b2a441f}
+.cv .cur{position:absolute;left:128px;top:92px;width:16px;z-index:9;transition:left .45s var(--eo),top .45s var(--eo),opacity .2s;pointer-events:none}
+.cv.on>.cur{left:98px;top:62px}
+.cv.real>.cur{opacity:0}
+.off *,.off *::before,.off *::after,.paused .cv:not(:hover) *,.paused .cv:not(:hover) *::before,.paused .cv:not(:hover) *::after{animation-play-state:paused!important}
+</style>
+
+<style>
+*{box-sizing:border-box}
+html{scroll-padding-top:130px}
+body{margin:0;background:#f1f2f5;color:#17191c;font:500 15px/1.55 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+.wrap{max-width:1360px;margin:0 auto;padding:0 28px}
+header{padding:64px 0 30px}
+.pill{display:inline-block;background:#fff;color:#1767e0;font-weight:700;border-radius:99px;padding:6px 15px}
+h1{font-size:clamp(30px,4.6vw,52px);line-height:1.24;letter-spacing:-.03em;font-weight:800;margin:16px 0 14px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--b)}
+header p{margin:0;color:#555c66;font-size:17px;max-width:44em}
+.bar{position:sticky;top:0;z-index:20;background:#f1f2f5;padding:12px 0;border-bottom:1px solid #e1e4e9}
+.row{display:flex;gap:10px;align-items:center}
+.search{flex:1;position:relative}
+.search svg{position:absolute;left:15px;top:13px;color:#6b727c}
+.search input{width:100%;height:44px;border:1px solid transparent;border-radius:13px;background:#fff;padding:0 16px 0 43px;font:inherit;color:inherit}
+.search input::placeholder{color:#6b727c}
+.tog{height:44px;border:0;border-radius:13px;background:#fff;padding:0 16px;font:inherit;font-weight:700;color:inherit;cursor:pointer;white-space:nowrap}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.cats::-webkit-scrollbar{display:none}
+.cats button{border:0;background:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;color:#444b55;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.cats button span{font-weight:500;color:#6b727c;margin-left:4px}
+.cats button:hover{background:#e3edff}
+.cats button[aria-pressed=true]{background:#1767e0;color:#fff}
+.cats button[aria-pressed=true] span{color:#d7e6ff}
+:focus-visible{outline:3px solid #2b7fff80;outline-offset:2px}
+section{padding:34px 0 8px}
+h2{font-size:23px;letter-spacing:-.02em;margin:0 0 2px;font-weight:800}
+h2+p{margin:0 0 16px;color:#5b626c}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px}
+.tile{background:#fff;border-radius:18px;padding:9px 9px 0;display:flex;flex-direction:column;transition:box-shadow .25s}
+.tile:hover{box-shadow:0 8px 26px #1b2a4417}
+.stage{position:relative;aspect-ratio:180/116;border-radius:12px;background:#f3f4f6;overflow:hidden}
+.info{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:12px 7px 14px;border-radius:0 0 14px 14px}
+.info strong{font-size:16px;font-weight:800;letter-spacing:-.02em}
+.info:hover strong{color:#1767e0}
+.info small{font-size:12.5px;color:#656c76;font-weight:500}
+.info span{font-size:13.5px;line-height:1.5;color:#444b55;margin-top:6px}
+.empty{padding:70px 0;text-align:center;color:#555c66}
+.empty button,.act{border:0;border-radius:10px;background:#1767e0;color:#fff;font:inherit;font-weight:700;padding:9px 16px;cursor:pointer}
+footer{padding:44px 0 60px;color:#5b626c;font-size:14px}
+[hidden]{display:none!important}
+
+dialog{border:0;padding:0;border-radius:24px;width:min(920px,calc(100vw - 28px));max-height:calc(100dvh - 28px);background:#fff;color:inherit;overflow:auto;box-shadow:0 30px 90px #0b173055}
+dialog::backdrop{background:#151a22a6}
+dialog[open]{animation:dlg .28s var(--eo)}
+@keyframes dlg{from{opacity:0;transform:translateY(16px) scale(.98)}}
+.dh{display:flex;justify-content:flex-end;gap:6px;padding:14px 14px 0}
+.dh button{width:40px;height:40px;border:0;border-radius:11px;background:#f1f2f5;color:inherit;cursor:pointer;display:grid;place-items:center}
+.dh button:hover{background:#e2e5ea}
+.db{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;padding:12px 26px 26px;align-items:start}
+.db h3{font-size:28px;line-height:1.25;letter-spacing:-.03em;margin:0;font-weight:800}
+.db .en{color:#5b626c;margin:2px 0 12px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{background:#eaf2ff;color:#1558c4;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:700}
+.db h4{margin:18px 0 3px;font-size:14px;font-weight:800}
+.db p{margin:0;color:#3f4650}
+.ask{background:#f3f4f6;border-radius:12px;padding:12px 14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.act.sub{background:#e8ebf0;color:#17191c}
+details{grid-column:1/-1;border-top:1px solid #e6e8ec;padding-top:14px;min-width:0}
+summary{cursor:pointer;font-weight:700}
+pre{background:#1d2127;color:#dfe5ee;border-radius:12px;padding:16px;overflow:auto;max-height:340px;font:13px/1.6 Consolas,"D2Coding",monospace;white-space:pre-wrap;word-break:break-word}
+@media(max-width:700px){.cats{flex-wrap:nowrap}.wrap{padding:0 14px}header{padding:36px 0 22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{padding:7px 7px 0;border-radius:15px}.info{padding:10px 4px 12px}.info strong{font-size:15px}.info span{font-size:13px}.db{grid-template-columns:minmax(0,1fr);padding:12px 16px 20px;gap:18px}.tog span{display:none}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="pill">웹·앱 모션 이름 <b id="total"></b>가지</span>
+    <h1>움직이는 건 알겠는데,<br><em>이름</em>이 뭐였더라?</h1>
+    <p>홈페이지를 만들 때 쓰는 모션과 마이크로 인터랙션을 모았어요. 타일 속 화면은 직접 눌러 볼 수 있고, 이름을 누르면 쓰임새와 요청 문장, 코드가 나와요.</p>
+  </header>
+</div>
+<div class="bar"><div class="wrap">
+  <div class="row">
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="이름이나 기능으로 찾기 (예: 로딩, 스크롤, hover)" aria-label="모션 검색"></label>
+    <button class="tog" id="tog" type="button"></button>
+  </div>
+  <div class="cats" id="cats" role="group" aria-label="분류"></div>
+</div></div>
+<main class="wrap" id="main"></main>
+<div class="wrap"><div class="empty" id="empty" hidden><p>찾는 모션이 없어요. 다른 단어로 검색해 보세요.</p><button type="button" id="reset">전체 보기</button></div>
+<footer>움직임을 줄이도록 설정한 기기에서는 자동 재생이 꺼진 채로 열립니다. 위쪽 버튼으로 켤 수 있어요.</footer></div>
+
+<dialog id="dlg" aria-labelledby="dn">
+  <div class="dh">
+    <button type="button" id="prev" aria-label="이전 모션"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button type="button" id="next" aria-label="다음 모션"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button type="button" id="close" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="db">
+    <div class="stage" id="ds"></div>
+    <div>
+      <h3 id="dn"></h3><p class="en" id="de"></p><div class="tags" id="dt"></div>
+      <h4>기능</h4><p id="dd"></p>
+      <h4>쓰는 곳</h4><p id="du"></p>
+      <h4>이렇게 요청하세요</h4><p class="ask" id="da"></p>
+      <div class="acts"><button class="act" type="button" id="ca">요청 문장 복사</button><button class="act sub" type="button" id="cc">단독 실행 HTML 복사</button></div>
+    </div>
+    <details><summary>코드 보기</summary><pre id="dc"></pre></details>
+  </div>
+</dialog>
+
+<script>
+/* ───────── 데모 도우미: 화면에 보일 때만 재생합니다 ───────── */
+function kit(cv){
+  const root=document.documentElement;
+  let hot=false,hx=90,hy=58;
+  const live=()=>cv.isConnected&&!cv.classList.contains('off')&&!root.classList.contains('paused')&&!document.hidden;
+  const $=s=>cv.querySelector(s),$$=s=>[...cv.querySelectorAll(s)];
+  const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*180,y:(e.clientY-r.top)/r.height*116}};
+  cv.addEventListener('pointerenter',()=>hot=true);
+  cv.addEventListener('pointerleave',()=>hot=false);
+  cv.addEventListener('pointermove',e=>{const p=pos(e);hx=p.x;hy=p.y});
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  // ms마다 실행
+  const tick=(ms,fn)=>{const id=setInterval(()=>{if(!cv.isConnected)return clearInterval(id);if(live())fn()},ms);setTimeout(()=>live()&&fn(),350)};
+  // 자동 실행하되, 마우스를 올리면 멈춤
+  const auto=(ms,fn)=>tick(ms,()=>{if(!hot)fn()});
+  // 자동 실행 + 클릭하면 바로 실행
+  const play=(ms,fn)=>{let busy=false;const go=async()=>{if(busy)return;busy=true;try{await fn()}finally{busy=false}};auto(ms,go);cv.addEventListener('click',go);cv.style.cursor='pointer'};
+  const frame=fn=>{let t=0,last=0;const f=n=>{if(!cv.isConnected)return;if(live()||(hot&&!cv.classList.contains('off'))){t+=Math.min(50,n-last);fn(t)}last=n;requestAnimationFrame(f)};requestAnimationFrame(f)};
+  // 0→1→0 진행도를 --p 변수로 전달 (스크롤 위치 대용)
+  const prog=(ms=5000,fn)=>frame(t=>{const x=(t%ms)/ms;let p=x<.5?x*2:2-x*2;p=Math.max(0,Math.min(1,p*1.3-.15));p=p*p*(3-2*p);cv.style.setProperty('--p',p.toFixed(4));fn&&fn(p)});
+  const cursor=()=>{const c=document.createElement('i');c.className='cur';c.innerHTML='<svg viewBox="0 0 16 18" width="16"><path d="M2 1l11 9-5 .8L11 16l-2.4 1L6 11.7 2 15z" fill="#17191c" stroke="#fff" stroke-width="1.3"/></svg>';cv.append(c);return c};
+  // 마우스 올림을 .on 클래스로 표현 (자동 시연 포함)
+  const hover=(ms=1700)=>{cursor();cv.addEventListener('pointerenter',()=>cv.classList.add('on','real'));cv.addEventListener('pointerleave',()=>cv.classList.remove('on','real'));auto(ms,()=>cv.classList.toggle('on'))};
+  // 포인터 좌표 추적 (자동 시연 포함)
+  const track=fn=>{const c=cursor();c.style.cssText='left:0;top:0;transition:none';let x=90,y=58;frame(t=>{const tx=hot?hx:90+52*Math.sin(t/900),ty=hot?hy:58+30*Math.sin(t/620);x+=(tx-x)*.16;y+=(ty-y)*.16;c.style.opacity=hot?0:1;c.style.transform=`translate(${tx}px,${ty}px)`;fn(x,y,tx,ty)})};
+  const drag=(el,move,end)=>{let s=null;el.style.touchAction='none';el.style.cursor='grab';el.addEventListener('pointerdown',e=>{s=pos(e);el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(s){const p=pos(e);move(p.x-s.x,p.y-s.y,p)}});const up=e=>{if(s){const p=pos(e);const q=s;s=null;end&&end(p.x-q.x,p.y-q.y,p)}};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)};
+  const re=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+  const an=(el,k,ms=500,o={})=>el.animate(k,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)',fill:'both',...o});
+  const toggle=(ms=1800)=>play(ms,()=>{cv.classList.toggle('on')});
+  return{cv,$,$$,pos,wait,tick,auto,play,frame,prog,hover,track,drag,re,an,toggle};
+}
+
+/* ───────── 작성용 도우미 ───────── */
+const R=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const S=(d,s=24,a='')=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" ${a} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const LN=(...w)=>w.map(x=>`<i class="ln" style="width:${x}%"></i>`).join('');
+const HEART='M12 21s-8.5-5.4-8.5-11.4A4.8 4.8 0 0 1 12 6.7a4.8 4.8 0 0 1 8.5 2.9C20.500 15.600 12 21 12 21z',CHECK='M5 12.500l4.500 4.500L19 7.500',BELL='M6 17v-6a6 6 0 0 1 12 0v6l1.500 2h-15zM10 22h4',ARROW='M5 12h14M13 6l6 6-6 6',STAR='M12 3l2.700 5.900 6.300.7-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.7z',MARK='M6 3h12v18l-6-4.500L6 21z',PLUS='M12 5v14M5 12h14',CART='M3 4h2.500l2.300 11h10l2-8H6.500M9 20h.01M17 20h.01',IMG='M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4';
+
+const CATS={
+ load:['로딩','기다리는 시간을 덜 지루하게, 덜 불안하게 만들어요.'],
+ prog:['진행·상태','지금 어디까지 왔는지 눈으로 알려 줘요.'],
+ fb:['알림·피드백','방금 한 행동의 결과나 새 소식을 전해요.'],
+ input:['버튼·입력','누르고, 고르고, 적는 순간의 작은 반응이에요.'],
+ react:['반응·감정','좋아요, 저장처럼 마음을 표현하는 순간을 즐겁게 해요.'],
+ nav:['메뉴·이동','메뉴를 열고 다른 화면으로 옮겨 가는 움직임이에요.'],
+ trans:['화면 전환','요소가 나타나고 사라지고 바뀌는 방식이에요.'],
+ scroll:['스크롤·제스처','스크롤하고 끌고 미는 동작에 맞춰 움직여요.'],
+ hover:['호버·커서','마우스를 올리거나 움직일 때 반응해요.'],
+ text:['글자','제목과 문장에 시선을 모으는 움직임이에요.'],
+ data:['숫자·차트','값의 변화와 크기를 움직임으로 보여 줘요.'],
+ deco:['배경·장식','화면의 분위기를 만드는 움직임이에요.']};
+const ITEMS=[];
+/* A(분류, 한글 이름, 영어 이름, 작동 방식, 기능, 쓰는 곳, HTML, CSS, JS) */
+const A=(c,ko,en,t,d,u,h,s='',j=null)=>ITEMS.push({c,ko,en,t,d,u,h,s,j});
+
+/* ═════════ 로딩 ═════════ */
+A('load','스피너','Spinner','자동','원이 계속 돌며 처리 중임을 알려요. 남은 시간을 모를 때 써요.','짧은 데이터 요청, 화면 일부를 불러올 때',
+`<i class="sp"></i>`,`.sp{width:34px;height:34px;border:5px solid var(--l);border-top-color:var(--b);border-radius:50%;animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}`);
+A('load','스켈레톤','Skeleton','자동','콘텐츠가 들어올 자리를 회색 뼈대로 먼저 보여 줘요. 화면이 덜컥 바뀌지 않아요.','목록, 카드, 프로필처럼 모양이 정해진 화면',
+`<div class="sk"><i class="av"></i><div>${LN(80,55)}</div><i class="bx"></i></div>`,`.sk{width:124px;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;animation:sk 1.4s ease-in-out infinite alternate}
+.sk .av{width:28px;height:28px;border-radius:50%;background:var(--l)}
+.sk .ln+.ln{margin-top:7px}
+.sk .bx{grid-column:1/-1;height:36px;border-radius:8px;background:var(--l)}
+@keyframes sk{to{opacity:.4}}`);
+A('load','시머','Shimmer','자동','뼈대 위로 밝은 빛이 훑고 지나가요. 멈춘 게 아니라 불러오는 중임을 알려요.','스켈레톤에 생동감을 더하고 싶을 때',
+`<div class="sm"><i style="width:100%;height:44px"></i><i style="width:80%"></i><i style="width:55%"></i></div>`,`.sm{width:124px;display:grid;gap:8px}
+.sm i{height:9px;border-radius:6px;background:linear-gradient(100deg,#dfe2e7 40%,#fafbfc 50%,#dfe2e7 60%) 0 0/300px 100%;background-attachment:fixed;animation:sm 1.5s linear infinite}
+@keyframes sm{from{background-position-x:-150px}to{background-position-x:150px}}`);
+A('load','펄스','Pulse','자동','중심에서 원이 퍼져 나가며 시선을 끌어요.','현재 위치 표시, 녹음 중, 눌러 볼 지점 안내',
+`<i class="pu"></i>`,`.pu{width:24px;height:24px;border-radius:50%;background:var(--b);position:relative}
+.pu::before,.pu::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--b);animation:pu 2s ease-out infinite}
+.pu::after{animation-delay:1s}
+@keyframes pu{from{opacity:.5}to{transform:scale(3.200);opacity:0}}`);
+A('load','점 로딩','Dot loader','자동','점 세 개가 차례로 튀어 올라요. 스피너보다 가볍고 친근해요.','버튼 안, 짧은 대기, 캐주얼한 서비스',
+`<div class="dl"><i></i><i></i><i></i></div>`,`.dl{display:flex;gap:7px}
+.dl i{width:12px;height:12px;border-radius:50%;background:var(--b);animation:dl .6s ease-in-out infinite alternate}
+.dl i:nth-child(2){animation-delay:.15s}.dl i:nth-child(3){animation-delay:.3s}
+@keyframes dl{from{transform:translateY(7px)}to{transform:translateY(-9px);opacity:.55}}`);
+A('load','막대 로딩','Bar loader','자동','막대들이 이퀄라이저처럼 늘었다 줄었다 해요.','음악·음성 서비스, 분석 중 화면',
+`<div class="bl">${R(5,i=>`<i style="animation-delay:${i*-.18}s"></i>`)}</div>`,`.bl{display:flex;gap:5px;height:40px;align-items:center}
+.bl i{width:6px;height:100%;border-radius:3px;background:var(--b);animation:bl .8s ease-in-out infinite alternate}
+@keyframes bl{from{transform:scaleY(.25)}}`);
+A('load','궤도 로딩','Orbit loader','자동','작은 점들이 중심을 기준으로 서로 다른 속도로 돌아요.','AI 처리, 연결 중 화면',
+`<div class="ob"><i></i><i></i><i></i></div>`,`.ob{width:60px;height:60px;position:relative}
+.ob i{position:absolute;inset:calc(var(--n,0)*9px);border:1.500px solid var(--l);border-radius:50%;animation:ob calc(2.400s - var(--n,0)*.5s) linear infinite}
+.ob i:nth-child(2){--n:1;animation-direction:reverse}.ob i:nth-child(3){--n:2}
+.ob i::after{content:"";position:absolute;left:50%;top:-5px;width:9px;height:9px;margin-left:-5px;border-radius:50%;background:var(--b)}
+@keyframes ob{to{transform:rotate(1turn)}}`);
+A('load','타이핑 인디케이터','Typing indicator','자동','말풍선 속 점이 움직여 상대가 입력 중임을 알려요.','채팅, 고객 상담, AI 답변 대기',
+`<div class="ti"><i></i><i></i><i></i></div>`,`.ti{display:flex;gap:6px;background:#fff;padding:15px 18px;border-radius:20px 20px 20px 5px}
+.ti i{width:9px;height:9px;border-radius:50%;background:var(--m);animation:ti 1.200s infinite}
+.ti i:nth-child(2){animation-delay:.18s}.ti i:nth-child(3){animation-delay:.36s}
+@keyframes ti{0%,60%,100%{opacity:.35}30%{opacity:1;transform:translateY(-4px)}}`);
+A('load','당겨서 새로고침','Pull to refresh','드래그','목록을 아래로 당겼다 놓으면 새 내용을 불러와요.','모바일 피드, 메일함, 주문 내역',
+`<div class="phone pr"><i class="pr-s"></i><div class="pr-l">${R(5,()=>`<div>${LN(100)}</div>`)}</div></div>`,`.pr-s{position:absolute;left:36px;top:10px;width:18px;height:18px;border:3px solid var(--l);border-top-color:var(--b);border-radius:50%}
+.pr-l{background:#fff;position:relative;height:100%;padding:10px;display:grid;gap:8px;align-content:start}
+.pr-l div{background:#f3f4f6;border-radius:6px;padding:7px}`,
+({$,play,an,wait})=>play(3400,async()=>{const l=$('.pr-l'),s=$('.pr-s');an(s,[{transform:'rotate(0)'},{transform:'rotate(720deg)'}],1900,{easing:'linear'});await an(l,[{transform:'none'},{transform:'translateY(38px)'}],600).finished;await wait(900);await an(l,[{transform:'translateY(38px)'},{transform:'none'}],400).finished}));
+A('load','무한 스크롤','Infinite scroll','스크롤','끝에 닿으면 다음 내용을 이어서 불러와요. 쪽 번호를 누르지 않아도 돼요.','SNS 피드, 상품 목록, 이미지 갤러리',
+`<div class="phone"><div class="is">${R(4,()=>`<div>${LN(90,60)}</div>`)}<b></b><span>${R(4,()=>`<div class="nw">${LN(90,60)}</div>`)}</span></div></div>`,`.is{padding:8px;animation:is 4s infinite}
+.is div{background:#f3f4f6;border-radius:6px;padding:7px;margin-bottom:6px}.is .ln+.ln{margin-top:5px}
+.is .nw{background:#e6f0ff}
+.is b{display:block;width:16px;height:16px;margin:8px auto;border:3px solid var(--l);border-top-color:var(--b);border-radius:50%;animation:isr .7s linear infinite}
+@keyframes is{0%,10%{transform:none}35%,60%{transform:translateY(-62px)}85%,100%{transform:translateY(-160px)}}
+@keyframes isr{to{transform:rotate(1turn)}}`);
+A('load','블러 업','Blur-up image','자동','흐린 저화질 이미지를 먼저 보여 주고 선명하게 바꿔요.','사진이 많은 블로그, 포트폴리오, 쇼핑몰',
+`<i class="bu"></i>`,`.bu{width:130px;height:84px;border-radius:10px;background:radial-gradient(circle at 76% 26%,#ffd65c 9px,transparent 10px),linear-gradient(152deg,transparent 58%,#2f7d5b 59%),linear-gradient(208deg,transparent 52%,#4ca377 53%),linear-gradient(#8fc7ff,#dff0ff);animation:bu 3.600s infinite}
+@keyframes bu{0%,20%{filter:blur(12px) saturate(.6)}50%,90%{filter:none}100%{filter:blur(12px) saturate(.6)}}`);
+A('load','버튼 로딩','Button loading','클릭','누른 버튼 안에서 바로 처리 상태를 보여 줘 중복 클릭을 막아요.','결제, 저장, 로그인, 폼 제출',
+`<button class="btn lb"><span>결제하기</span><i></i></button>`,`.lb{position:relative;width:104px;transition:opacity .2s}
+.lb i{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border:2.500px solid #fff6;border-top-color:#fff;border-radius:50%;opacity:0;animation:lb .7s linear infinite}
+.on .lb{opacity:.75}.on .lb span{opacity:0}.on .lb i{opacity:1}
+@keyframes lb{to{transform:rotate(1turn)}}`,({toggle})=>toggle(1700));
+
+/* ═════════ 진행·상태 ═════════ */
+A('prog','진행 바','Progress bar','자동','막대가 채워지며 전체 중 얼마나 끝났는지 보여 줘요.','파일 업로드, 설치, 설문 진행률',
+`<div class="pb"><i></i></div>`,`.pb{width:126px;height:9px;border-radius:9px;background:var(--l);overflow:hidden}
+.pb i{height:100%;border-radius:9px;background:var(--b);animation:pb 3s var(--eo) infinite}
+@keyframes pb{0%{width:6%}35%{width:42%}60%{width:64%}85%,100%{width:100%}}`);
+A('prog','무한 진행','Indeterminate progress','자동','막대가 계속 흘러가요. 끝나는 시점을 모르는 작업에 써요.','페이지 이동, 서버 응답 대기',
+`<div class="ip"><i></i></div>`,`.ip{width:126px;height:7px;border-radius:9px;background:var(--l);overflow:hidden}
+.ip i{height:100%;width:40%;border-radius:9px;background:var(--b);animation:ip 1.400s ease-in-out infinite}
+@keyframes ip{from{transform:translateX(-110%)}to{transform:translateX(260%)}}`);
+A('prog','단계 표시','Segmented progress','클릭','나뉜 칸이 하나씩 채워져 몇 단계가 남았는지 알려 줘요.','회원가입, 온보딩, 설문',
+`<div class="sg">${R(4,()=>'<i></i>')}</div>`,`.sg{display:flex;gap:5px;width:130px}
+.sg i{flex:1;height:8px;border-radius:9px;background:linear-gradient(var(--b),var(--b)) 0/0 100% no-repeat var(--l);transition:background-size .4s var(--eo)}
+.sg i.f{background-size:100% 100%}`,({$$,play})=>{let n=0;play(900,()=>{n=(n+1)%5;$$('.sg i').forEach((e,i)=>e.classList.toggle('f',i<n))})});
+A('prog','원형 진행','Circular progress','자동','고리가 채워지며 가운데 숫자로 달성률을 보여 줘요.','목표 달성, 프로필 완성도, 운동 기록',
+`<div class="cp"><svg width="66" height="66" viewBox="0 0 66 66"><circle cx="33" cy="33" r="27"/><circle class="v" cx="33" cy="33" r="27" pathLength="100"/></svg><b>0%</b></div>`,`.cp{position:relative;display:grid;place-items:center}
+.cp svg{transform:rotate(-90deg)}
+.cp circle{fill:none;stroke:var(--l);stroke-width:7}
+.cp .v{stroke:var(--b);stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p,0)*100);stroke-linecap:round}
+.cp b{position:absolute;font-size:14px}`,({$,prog})=>prog(6000,p=>$('b').textContent=Math.round(p*100)+'%'));
+A('prog','스크롤 진행 바','Scroll progress','스크롤','글을 얼마나 읽었는지 화면 위쪽 막대로 알려 줘요.','블로그 글, 뉴스, 긴 안내 문서',
+`<div class="phone"><i class="spb"></i><div class="spc">${LN(60)}<br>${R(5,()=>LN(100,92,97,70)+'<br>')}</div></div>`,`.spb{position:absolute;z-index:1;left:0;top:0;height:5px;width:100%;background:var(--b);transform-origin:0;transform:scaleX(var(--p,0))}
+.spc{padding:14px 10px;transform:translateY(calc(var(--p,0)*-135px))}
+.spc .ln{margin-bottom:5px}`,({prog})=>prog());
+A('prog','페이지 인디케이터','Page indicator','클릭','점으로 전체 장수와 현재 위치를 보여 줘요. 활성 점은 길어져요.','이미지 슬라이드, 온보딩 화면',
+`<div class="pi"><div class="pw"><div class="pt"><i></i><i></i><i></i></div></div><div class="pd"><b></b><b></b><b></b></div></div>`,`.pw{width:96px;height:58px;border-radius:10px;overflow:hidden}
+.pt{display:flex;height:100%;transition:transform .5s var(--eo)}
+.pt i{flex:0 0 96px;background:#cfe2ff}.pt i:nth-child(2){background:#ffe3b0}.pt i:nth-child(3){background:#c9efd8}
+.pd{display:flex;gap:5px;justify-content:center;margin-top:11px}
+.pd b{width:7px;height:7px;border-radius:9px;background:#c5cad2;transition:.35s var(--eo)}
+.pd .a{width:20px;background:var(--b)}`,({$,$$,play})=>{let n=-1;const go=()=>{n=(n+1)%3;$('.pt').style.transform=`translateX(${-96*n}px)`;$$('.pd b').forEach((e,i)=>e.classList.toggle('a',i==n))};go();play(1600,go)});
+A('prog','스토리 진행 바','Story progress','자동','위쪽 칸이 시간에 맞춰 차고, 다 차면 다음 장으로 넘어가요.','짧은 영상, 스토리형 소개 화면',
+`<div class="phone st"><div>${R(3,i=>`<b><i style="animation-delay:${i*1.5}s"></i></b>`)}</div></div>`,`.st{animation:stb 4.500s steps(1) infinite}
+.st>div{display:flex;gap:3px;padding:8px}
+.st b{flex:1;height:4px;border-radius:4px;background:#fff7;overflow:hidden}
+.st i{height:100%;background:#fff;transform:scaleX(0);transform-origin:0;animation:st 4.500s linear infinite}
+@keyframes st{0%{transform:scaleX(0)}33.300%,99%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@keyframes stb{0%{background:#5b9bff}33.300%{background:#ff8a5c}66.600%{background:#3fbf83}}`);
+A('prog','단계 마법사','Stepper wizard','클릭','번호가 체크로 바뀌고 선이 이어지며 다음 단계로 넘어가요.','주문서, 예약, 신청서 작성',
+`<div class="wz">${R(3,i=>`<b><span>${i+1}</span>${S(CHECK,14,'stroke-width="3.500"')}</b>${i<2?'<i></i>':''}`)}</div>`,`.wz{display:flex;align-items:center}
+.wz b{width:28px;height:28px;border-radius:50%;background:var(--l);display:grid;place-items:center;transition:.3s;color:#6b727c}
+.wz b>*{grid-area:1/1;transition:.3s var(--sp)}.wz svg{transform:scale(0)}
+.wz .n{background:#fff;box-shadow:0 0 0 2.500px var(--b) inset;color:var(--b)}
+.wz .d{background:var(--b);color:#fff}.wz .d span{transform:scale(0)}.wz .d svg{transform:none}
+.wz i{width:24px;height:3px;background:linear-gradient(var(--b),var(--b)) 0/0 100% no-repeat var(--l);transition:background-size .4s}
+.wz .d+i{background-size:100% 100%}`,({$$,play})=>{let n=0;const go=()=>{$$('.wz b').forEach((e,i)=>e.className=i<n?'d':i==n?'n':'');n=(n+1)%4};go();play(1200,go)});
+A('prog','업로드 진행','Upload progress','자동','파일이 올라가는 동안 진행률을 보이고 끝나면 완료 표시로 바뀌어요.','첨부파일, 이력서 제출, 사진 등록',
+`<div class="card up"><i class="f"></i><div><small>photo.jpg</small><b><i></i></b></div>${S(CHECK,18,'stroke-width="3.500"')}</div>`,`.up{width:146px;padding:12px;display:flex;gap:10px;align-items:center}
+.up .f{width:26px;height:32px;border-radius:5px;background:#cfe2ff}
+.up div{flex:1}.up small{font-size:11px}
+.up b{display:block;height:5px;margin-top:5px;border-radius:5px;background:var(--l);overflow:hidden}
+.up b i{height:100%;background:var(--b);animation:upb 3.200s infinite}
+.up svg{color:var(--g);animation:upc 3.200s infinite}
+@keyframes upb{0%{width:0}60%,100%{width:100%}}
+@keyframes upc{0%,60%{transform:scale(0)}70%{transform:scale(1.300)}76%,96%{transform:none}100%{transform:scale(0)}}`);
+A('prog','비밀번호 강도','Password strength','입력','입력하는 동안 막대 길이와 색이 바뀌어 안전한 정도를 알려요.','회원가입, 비밀번호 변경',
+`<div class="ps"><div class="card"></div><b><i></i></b><small></small></div>`,`.ps{width:128px}.ps .card{height:30px;padding:7px 10px;letter-spacing:2px}
+.ps b{display:block;height:5px;margin:8px 0 4px;border-radius:5px;background:var(--l);overflow:hidden}
+.ps b i{height:100%;width:0;transition:.4s var(--eo)}.ps small{font-size:11px}`,({$,auto})=>{let n=0;const L=[['','#dfe2e7',0],['약함','#e0381b',30],['보통','#b97700',62],['안전함','#14863f',100]];auto(420,()=>{n=(n+1)%14;const k=Math.min(n,10),l=L[k==0?0:k<4?1:k<8?2:3];$('.card').textContent='•'.repeat(k);$('b i').style.cssText=`width:${l[2]}%;background:${l[1]}`;const s=$('small');s.textContent=l[0]||'\u00a0';s.style.color=l[1]})});
+A('prog','카운트다운 링','Countdown ring','자동','고리가 줄어들며 남은 시간을 보여 줘요.','인증번호 유효시간, 퀴즈, 한정 판매',
+`<div class="cr"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100"/></svg><b>5</b></div>`,`.cr{display:grid;place-items:center}.cr>*{grid-area:1/1}
+.cr svg{transform:rotate(-90deg)}.cr circle{fill:none;stroke:var(--l);stroke-width:5}
+.cr .v{stroke:var(--r);stroke-dasharray:100;animation:cr 5s linear infinite}
+.cr b{font-size:22px}@keyframes cr{to{stroke-dashoffset:100}}`,({$,frame})=>{const v=$('.v'),b=$('b');frame(()=>{const a=v.getAnimations()[0];if(a){const n=5-Math.floor(((a.currentTime||0)%5000)/1000);if(b.textContent!=n)b.textContent=n}})});
+
+/* ═════════ 알림·피드백 ═════════ */
+A('fb','알림 배지','Notification badge','자동','아이콘 모서리에 숫자가 톡 나타나 새 소식 개수를 알려요.','알림, 장바구니, 메시지 아이콘',
+`<div class="nb">${S(BELL,40)}<b>2</b></div>`,`.nb{position:relative}.nb svg{transform-origin:50% 10%;animation:nbr 2.600s infinite}
+.nb b{position:absolute;right:-3px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--r);color:#fff;display:grid;place-items:center;animation:nb 2.600s infinite}
+@keyframes nb{0%,8%{transform:scale(0)}18%{transform:scale(1.300)}24%,92%{transform:none}100%{transform:scale(0)}}
+@keyframes nbr{0%,16%,44%,100%{transform:none}22%,34%{transform:rotate(13deg)}28%,40%{transform:rotate(-11deg)}}`);
+A('fb','닷','Dot badge','자동','숫자 없이 작은 점으로 새 내용이 있다는 것만 조용히 알려요.','메뉴, 탭, 메시지의 읽지 않음 표시',
+`<div class="db1">${S('M4 5h16v11H11l-4 4v-4H4z',42)}<i></i></div>`,`.db1{position:relative}.db1 i{position:absolute;right:1px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--r);animation:db1 2s var(--sp) infinite}
+@keyframes db1{0%{transform:scale(0)}20%,85%{transform:none}100%{transform:scale(0)}}`);
+A('fb','라이브 배지','Live badge','자동','점이 깜빡이며 지금 실시간 진행 중임을 알려요.','라이브 방송, 실시간 중계, 현재 접속 현황',
+`<div class="lv"><i></i>LIVE</div>`,`.lv{display:flex;gap:6px;align-items:center;background:#e0381b;color:#fff;border-radius:8px;padding:8px 13px;font-weight:800}
+.lv i{width:8px;height:8px;border-radius:50%;background:#fff;animation:lv 1s ease-in-out infinite alternate}
+@keyframes lv{to{opacity:.2;transform:scale(.7)}}`);
+A('fb','접속 상태','Presence','자동','프로필 옆 초록 점의 물결로 지금 접속 중임을 보여 줘요.','채팅 목록, 협업 도구, 상담원 상태',
+`<div class="pn"><i></i></div>`,`.pn{width:50px;height:50px;border-radius:50%;position:relative;background:radial-gradient(circle at 50% 38%,#fff 9px,transparent 10px),radial-gradient(circle at 50% 100%,#fff 18px,transparent 19px),#b9c6da}
+.pn i{position:absolute;right:0;bottom:0;width:15px;height:15px;border-radius:50%;background:var(--g);border:2.500px solid #f3f4f6}
+.pn i::after{content:"";position:absolute;inset:-1px;border-radius:50%;box-shadow:0 0 0 2px var(--g);animation:pn 1.600s ease-out infinite}
+@keyframes pn{to{transform:scale(2.200);opacity:0}}`);
+A('fb','토스트','Toast','클릭','결과를 짧게 띄웠다가 저절로 사라져요. 하던 일을 방해하지 않아요.','저장 완료, 복사 완료, 설정 변경',
+`<div class="to"><i>${S(CHECK,11,'stroke-width="4"')}</i>저장했어요</div>`,`.to{display:flex;gap:7px;align-items:center;background:#33373d;color:#fff;border-radius:22px;padding:10px 16px;opacity:0}
+.to i{width:17px;height:17px;border-radius:50%;background:var(--g);display:grid;place-items:center}`,
+({$,play,an})=>play(2900,()=>an($('.to'),[{opacity:0,transform:'translateY(34px)'},{opacity:1,transform:'none',offset:.16},{opacity:1,transform:'none',offset:.84},{opacity:0,transform:'translateY(12px)'}],2500).finished));
+A('fb','스낵바','Snackbar','클릭','아래에서 올라오는 알림에 되돌리기 같은 버튼이 하나 붙어요.','삭제 후 되돌리기, 보관함 이동',
+`<div class="sb"><span>삭제했어요</span><b>되돌리기</b></div>`,`.sb{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;background:#33373d;color:#fff;border-radius:9px;padding:11px 13px;transform:translateY(60px)}
+.sb b{color:#7db2ff}`,({$,play,an})=>play(3000,()=>an($('.sb'),[{transform:'translateY(60px)'},{transform:'none',offset:.14},{transform:'none',offset:.86},{transform:'translateY(60px)'}],2600).finished));
+A('fb','상단 배너','Top banner','클릭','화면 위에서 내려와 중요한 소식을 알려요.','공지, 네트워크 끊김, 이벤트 안내',
+`<div class="phone"><div class="tb">새 공지가 있어요</div><div style="padding:36px 10px;display:grid;gap:8px">${LN(100,85,95,60)}</div></div>`,`.tb{position:absolute;left:5px;right:5px;top:5px;padding:7px 0;text-align:center;border-radius:8px;background:#1767e0;color:#fff;font-size:10px;transform:translateY(-40px)}`,
+({$,play,an})=>play(3000,()=>an($('.tb'),[{transform:'translateY(-40px)'},{transform:'none',offset:.18},{transform:'none',offset:.84},{transform:'translateY(-40px)'}],2500).finished));
+A('fb','흔들기','Shake','클릭','입력칸이 좌우로 흔들려 틀렸다는 걸 바로 알려요.','비밀번호 오류, 필수 입력 누락',
+`<div class="sh"><div>••••</div><small>비밀번호가 달라요</small></div>`,`.sh{width:122px}.sh div{height:34px;border:2px solid var(--r);border-radius:9px;background:#fff;padding:5px 11px;letter-spacing:2px}
+.sh small{display:block;margin-top:5px;font-size:11px;color:#d0341a}`,({$,play,an})=>play(1900,()=>an($('.sh'),[0,-8,8,-6,6,-3,0].map(x=>({transform:`translateX(${x}px)`})),450,{easing:'linear'}).finished));
+A('fb','인라인 검증','Inline validation','입력','입력을 마치면 바로 옆에서 맞았는지 알려 줘요.','이메일, 아이디 중복, 전화번호 입력',
+`<div class="iv"><div><span></span>${S(CHECK,17,'stroke-width="3.500"')}</div><small>사용할 수 있어요</small></div>`,`.iv{width:136px}.iv div{height:34px;border:2px solid var(--l);border-radius:9px;background:#fff;padding:0 10px;display:flex;align-items:center;justify-content:space-between;transition:.3s}
+.iv svg{color:var(--g);transform:scale(0);transition:.35s var(--sp)}
+.iv small{display:block;color:#14803c;font-size:11px;margin-top:5px;opacity:0;transform:translateY(-5px);transition:.3s}
+.on .iv div{border-color:var(--g)}.on .iv svg{transform:none}.on .iv small{opacity:1;transform:none}`,
+({cv,$,auto})=>{const w='hi@web.kr';let n=0;auto(150,()=>{n=(n+1)%28;$('.iv span').textContent=w.slice(0,n);cv.classList.toggle('on',n>w.length+1)})});
+A('fb','체크 그리기','Check draw','클릭','체크 선이 그려지며 일이 끝났음을 기분 좋게 알려요.','결제 완료, 가입 완료, 할 일 완료',
+`<svg class="cd" width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="27"/><path pathLength="1" d="M18 30l8 8 15-17"/></svg>`,`.cd circle{fill:var(--b);transform-origin:center}
+.cd path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2}
+.cd.go circle{animation:cdc .5s var(--sp) both}.cd.go path{animation:cdp .4s .3s ease-out both}
+@keyframes cdc{from{transform:scale(0)}}@keyframes cdp{from{stroke-dashoffset:1.200}to{stroke-dashoffset:0}}`,({$,play,re})=>play(2200,()=>re($('.cd'),'go')));
+A('fb','실패 표시','Error cross','클릭','X 선이 그려지고 살짝 흔들려 실패했음을 알려요.','결제 실패, 업로드 오류, 접근 거부',
+`<svg class="ec" width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="27"/><path pathLength="1" d="M20 20l18 18"/><path pathLength="1" d="M38 20L20 38"/></svg>`,`.ec circle{fill:var(--r)}.ec path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:1 2}
+.ec.go{animation:ecs .4s .55s}.ec.go path{animation:ecp .25s .1s both}.ec.go path+path{animation-delay:.32s}
+@keyframes ecp{from{stroke-dashoffset:1.200}to{stroke-dashoffset:0}}@keyframes ecs{25%,75%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}`,({$,play,re})=>play(2200,()=>re($('.ec'),'go')));
+A('fb','컨페티','Confetti','클릭','색종이가 터지며 축하하는 분위기를 만들어요.','가입 축하, 목표 달성, 이벤트 당첨',
+`<b class="cf">축하해요!</b>`,`.cf{font-size:16px;font-weight:800}
+.cf-p{position:absolute;left:87px;top:54px;width:7px;height:11px;border-radius:2px}`,
+({cv,play,wait})=>play(2300,async()=>{const c=['#2b7fff','#ff4d2e','#ffc21a','#1fb45a','#a05cff'];for(let i=0;i<34;i++){const e=document.createElement('i');e.className='cf-p';e.style.background=c[i%5];cv.append(e);const a=Math.random()*6.28,d=35+Math.random()*55,x=Math.cos(a)*d,y=Math.sin(a)*d*.75;e.animate([{transform:'scale(0)'},{transform:`translate(${x}px,${y-12}px) rotate(${a*200}deg)`,offset:.45,easing:'ease-in'},{transform:`translate(${x*1.2}px,${y+60}px) rotate(${a*400}deg)`,opacity:0}],{duration:1500+Math.random()*400,easing:'cubic-bezier(.1,.8,.3,1)',fill:'both'}).finished.then(()=>e.remove())}await wait(700)}));
+A('fb','복사 완료','Copy feedback','클릭','복사 아이콘이 체크로 바뀌었다가 돌아와요.','링크 복사, 쿠폰 번호, 계좌번호, 코드',
+`<button class="card cy"><span>SALE2026</span><b>${S('M9 9h11v11H9zM5 15H4V4h11v1',18)}${S(CHECK,18,'stroke-width="3.500"')}</b></button>`,`.cv .cy{display:flex;gap:12px;align-items:center;padding:11px 14px;border:1.500px dashed #b9c0ca}
+.cy b{display:grid}.cy svg{grid-area:1/1;transition:.3s var(--sp)}.cy svg+svg{color:var(--g);transform:scale(0)}
+.on .cy svg{transform:scale(0)}.on .cy svg+svg{transform:none}`,({cv,play,wait})=>play(2500,async()=>{cv.classList.add('on');await wait(1300);cv.classList.remove('on')}));
+A('fb','툴팁','Tooltip','호버','마우스를 올리면 짧은 도움말이 떠올라요.','아이콘 버튼 설명, 용어 풀이',
+`<div class="tt"><b>링크 복사</b><i>?</i></div>`,`.tt{display:grid;justify-items:center;gap:9px}
+.tt i{width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:15px}
+.tt b{background:#33373d;color:#fff;padding:7px 11px;border-radius:8px;position:relative;opacity:0;transform:translateY(6px) scale(.92);transition:.22s var(--eo)}
+.tt b::after{content:"";position:absolute;left:50%;bottom:-3px;width:8px;height:8px;margin-left:-4px;background:inherit;transform:rotate(45deg)}
+.on .tt b{opacity:1;transform:none}`,({hover})=>hover());
+A('fb','코치마크','Spotlight tour','클릭','주변을 어둡게 하고 한 곳만 밝혀 사용법을 차례로 알려요.','첫 방문 안내, 새 기능 소개',
+`<div class="cm"><i></i><i></i><i></i><i></i><b></b></div>`,`.cm{position:absolute;inset:0;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#fff}
+.cm i{border-radius:8px;background:#cfe2ff}
+.cm b{position:absolute;left:0;top:0;width:80px;height:48px;border-radius:12px;box-shadow:0 0 0 200px #151a22b0;transition:transform .6s var(--eo)}`,({$,play})=>{let n=0;const P=[[10,10],[90,10],[90,58],[10,58]];const go=()=>{$('.cm b').style.transform=`translate(${P[n][0]}px,${P[n][1]}px)`;n=(n+1)%4};go();play(1400,go)});
+
+/* ═════════ 버튼·입력 ═════════ */
+A('input','누름 효과','Press scale','클릭','누르는 동안 버튼이 살짝 작아져 진짜 눌린 느낌을 줘요.','모든 버튼과 카드의 기본 반응',
+`<button class="btn pz">구매하기</button>`,`.cv .pz{font-size:14px;padding:12px 24px;transition:transform .16s}
+.cv .pz:active,.on .pz{transform:scale(.9)}`,({cv,auto,wait})=>auto(1500,async()=>{cv.classList.add('on');await wait(170);cv.classList.remove('on')}));
+A('input','리플','Ripple','클릭','누른 지점에서 물결이 퍼져 어디를 눌렀는지 보여 줘요.','머티리얼 디자인 버튼, 목록 항목',
+`<button class="btn rp">눌러 보세요</button>`,`.cv .rp{position:relative;overflow:hidden;padding:14px 26px}
+.rp i{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;background:#fff;pointer-events:none}`,
+({cv,$,auto,an})=>{const b=$('.rp');const go=(x,y)=>{const i=document.createElement('i');i.style.cssText=`left:${x}px;top:${y}px`;b.append(i);an(i,[{transform:'scale(0)',opacity:.45},{transform:'scale(17)',opacity:0}],800,{easing:'ease-out'}).finished.then(()=>i.remove())};b.addEventListener('pointerdown',e=>{const r=b.getBoundingClientRect(),k=r.width/b.offsetWidth;go((e.clientX-r.left)/k,(e.clientY-r.top)/k)});auto(1500,()=>go(20+Math.random()*80,20))});
+A('input','버튼 모핑','Morphing button','클릭','버튼이 원으로 줄어 로딩을 보이고 완료 체크로 변해요.','제출, 구독, 결제처럼 결과가 중요한 버튼',
+`<button class="mb"><span>제출하기</span><i></i>${S(CHECK,22,'stroke-width="3.500"')}</button>`,`.cv .mb{width:112px;height:40px;border-radius:20px;background:var(--b);color:#fff;display:grid;place-items:center;transition:width .4s var(--eo),background .3s}
+.mb>*{grid-area:1/1;transition:.25s}.mb i{width:20px;height:20px;border:3px solid #fff6;border-top-color:#fff;border-radius:50%;opacity:0;animation:mb .7s linear infinite}
+.mb svg{transform:scale(0);transition:.4s var(--sp)}
+.cv .mb.l,.cv .mb.d{width:40px}.mb.l span,.mb.d span{opacity:0}.mb.l i{opacity:1}.cv .mb.d{background:var(--g)}.mb.d svg{transform:none}
+@keyframes mb{to{transform:rotate(1turn)}}`,({$,play,wait})=>play(4200,async()=>{const b=$('.mb');b.classList.add('l');await wait(1400);b.classList.replace('l','d');await wait(1300);b.classList.remove('d')}));
+A('input','길게 눌러 확인','Hold to confirm','클릭','누르고 있는 동안 채워지고, 다 차야 실행돼 실수를 막아요.','삭제, 탈퇴, 긴급 호출',
+`<button class="hc"><i></i><span>길게 눌러 삭제</span></button>`,`.cv .hc{position:relative;overflow:hidden;border-radius:10px;background:#ffd9d1;color:#8f1d08;padding:13px 20px;touch-action:none}
+.hc span{position:relative}.hc i{position:absolute;inset:0;background:#ff9a86;transform:scaleX(0);transform-origin:0;transition:transform .25s}
+.on .hc i{transform:none;transition:transform 1.200s linear}`,({cv,$,auto,wait})=>{const b=$('.hc');const s=v=>cv.classList.toggle('on',v);b.addEventListener('pointerdown',()=>s(true));['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,()=>s(false)));auto(2600,async()=>{s(true);await wait(1400);s(false)})});
+A('input','밀어서 확인','Slide to confirm','드래그','손잡이를 끝까지 밀어야 실행돼요. 중요한 동작에 어울려요.','결제 승인, 배달 완료, 잠금 해제',
+`<div class="sc"><span>밀어서 결제</span><b>${S(ARROW,18,'stroke-width="3"')}</b></div>`,`.sc{width:144px;height:42px;border-radius:21px;background:#cfe2ff;color:#1558c4;display:grid;place-items:center;position:relative;padding-left:26px}
+.sc b{position:absolute;left:4px;top:4px;width:34px;height:34px;border-radius:50%;background:var(--b);color:#fff;display:grid;place-items:center}`,
+({$,drag,auto,an})=>{const b=$('.sc b'),s=$('.sc span');const set=x=>{b.getAnimations().forEach(a=>a.cancel());b.style.transform=`translateX(${x}px)`;s.style.opacity=1-x/70};drag(b,dx=>set(Math.max(0,Math.min(102,dx))),dx=>{const x=Math.max(0,Math.min(102,dx));an(b,[{transform:`translateX(${x}px)`},{transform:'none'}],400);s.style.opacity=1});auto(2600,()=>{an(b,[{transform:'none'},{transform:'translateX(102px)',offset:.5},{transform:'translateX(102px)',offset:.75},{transform:'none'}],2100);an(s,[{opacity:1},{opacity:0,offset:.4},{opacity:0,offset:.8},{opacity:1}],2100,{fill:'none'})})});
+A('input','체크박스','Checkbox','클릭','네모가 채워지며 체크가 그려져요. 여러 개를 고를 수 있어요.','약관 동의, 할 일, 필터 선택',
+`<i class="cb">${S(CHECK,24,'stroke-width="3.500" pathLength="1"')}</i>`,`.cb{width:34px;height:34px;border:3px solid #b9c0ca;border-radius:10px;background:#fff;color:#fff;display:grid;place-items:center;transition:.2s}
+.cb path{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .3s .08s}
+.on .cb{background:var(--b);border-color:var(--b)}.on .cb path{stroke-dashoffset:0}`,({toggle})=>toggle(1300));
+A('input','라디오','Radio button','클릭','점이 커지며 하나만 선택돼요. 다른 걸 고르면 이전 선택은 풀려요.','결제 수단, 배송 방법, 단일 선택',
+`<div class="ra">${R(3,i=>`<button><i></i>${LN([90,65,78][i])}</button>`)}</div>`,`.ra{display:grid;gap:9px;width:96px}.cv .ra button{display:grid;grid-template-columns:20px 1fr;gap:9px;align-items:center}
+.ra i:first-child{width:20px;height:20px;border-radius:50%;border:2.500px solid #b9c0ca;background:radial-gradient(var(--b) 0 0) center/0 0 no-repeat #fff;transition:.2s;position:relative}
+.ra i:first-child::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--b);transform:scale(0);transition:.3s var(--sp)}
+.ra .a i:first-child{border-color:var(--b)}.ra .a i::after{transform:none}`,({$$,auto})=>{const b=$$('.ra button');let n=0;const go=i=>{n=i;b.forEach((e,k)=>e.classList.toggle('a',k==i))};b.forEach((e,i)=>e.onclick=()=>go(i));go(0);auto(1300,()=>go((n+1)%3))});
+A('input','스위치','Toggle switch','클릭','손잡이가 미끄러지며 켜짐과 꺼짐을 바꿔요. 바로 적용돼요.','알림 설정, 다크 모드, 기능 켜기',
+`<i class="sw"></i>`,`.sw{width:56px;height:32px;border-radius:20px;background:#b5bbc4;position:relative;transition:.3s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 3px #0003;transition:.35s var(--eo)}
+.on .sw{background:var(--b)}.on .sw::after{transform:translateX(24px)}`,({toggle})=>toggle(1300));
+A('input','테마 전환','Theme toggle','클릭','해와 달이 바뀌며 밝은 화면과 어두운 화면을 오가요.','사이트 헤더의 다크 모드 버튼',
+`<div class="th"><i></i></div>`,`.th{position:absolute;inset:0;display:grid;place-items:center;background:#dcebff;transition:background .5s}
+.th i{width:40px;height:40px;border-radius:50%;background:#ffb81c;box-shadow:0 0 0 9px #ffb81c40;transition:.55s var(--eo)}
+.on .th{background:#1c2433}.on .th i{background:transparent;box-shadow:inset -11px -6px 0 0 #ffe9ae;transform:rotate(-20deg)}`,({toggle})=>toggle(1900));
+A('input','세그먼트','Segmented control','클릭','배경 조각이 미끄러져 선택한 칸으로 옮겨 가요.','일·주·월 보기 전환, 지도·목록 전환',
+`<div class="se"><i></i>${['일','주','월'].map(x=>`<button>${x}</button>`).join('')}</div>`,`.se{display:flex;background:#e3e6eb;border-radius:12px;padding:3px;position:relative}
+.cv .se button{width:42px;height:30px;position:relative;transition:color .25s;color:#59606a}.cv .se .a{color:#1558c4}
+.se i{position:absolute;left:3px;top:3px;width:42px;height:30px;border-radius:9px;background:#fff;box-shadow:0 1px 4px #0002;transition:transform .35s var(--eo)}`,
+({$,$$,auto})=>{const b=$$('button');let n=0;const go=i=>{n=i;$('.se i').style.transform=`translateX(${42*i}px)`;b.forEach((e,k)=>e.classList.toggle('a',k==i))};b.forEach((e,i)=>e.onclick=()=>go(i));go(1);auto(1300,()=>go((n+1)%3))});
+A('input','칩','Filter chip','클릭','짧은 단어를 눌러 켜고 꺼요. 여러 조건을 가볍게 고를 때 좋아요.','관심사 선택, 검색 필터, 태그',
+`<div class="ch">${['여행','맛집','숙소','쇼핑'].map(x=>`<button>${x}</button>`).join('')}</div>`,`.ch{display:grid;grid-template-columns:auto auto;gap:8px}
+.cv .ch button{padding:8px 18px;border-radius:20px;background:#fff;transition:.25s var(--sp)}
+.cv .ch .a{background:#1f70ee;color:#fff;transform:scale(1.050)}`,({$$,auto})=>{const b=$$('button');b.forEach(e=>e.onclick=()=>e.classList.toggle('a'));b[0].classList.add('a');auto(900,()=>b[Math.random()*4|0].classList.toggle('a'))});
+A('input','스테퍼','Quantity stepper','클릭','더하기와 빼기로 수량을 바꾸고 숫자가 위아래로 굴러요.','장바구니 수량, 인원 선택',
+`<div class="card sr"><button>−</button><b><span>1</span></b><button>+</button></div>`,`.sr{display:flex;align-items:center;font-size:17px}.cv .sr button{width:38px;height:40px;color:#1767e0;font-size:20px}
+.sr b{width:32px;height:26px;line-height:26px;text-align:center;overflow:hidden}.sr span{display:block}`,({$,$$,auto,an})=>{let n=1,d=1;const go=k=>{if(n+k<1||n+k>9)return;n+=k;const s=$('.sr span');s.textContent=n;an(s,[{transform:`translateY(${k*22}px)`,opacity:0},{transform:'none',opacity:1}],280)};const b=$$('button');b[0].onclick=()=>go(-1);b[1].onclick=()=>go(1);auto(1000,()=>{if(n>=4)d=-1;if(n<=1)d=1;go(d)})});
+A('input','슬라이더','Range slider','드래그','손잡이를 끌어 값을 고르고 말풍선으로 숫자를 확인해요.','가격 범위, 음량, 밝기 조절',
+`<div class="sl"><i></i><b><span>40</span></b></div>`,`.sl{width:130px;height:7px;border-radius:7px;background:var(--l);position:relative;margin-top:22px}
+.sl i{height:100%;border-radius:7px;background:var(--b)}
+.sl b{position:absolute;top:-8px;width:23px;height:23px;margin-left:-11px;border-radius:50%;background:#fff;border:5px solid var(--b)}
+.sl span{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#33373d;color:#fff;border-radius:7px;padding:4px 8px}`,
+({$,drag,cv,frame})=>{const b=$('.sl b'),set=v=>{v=Math.max(0,Math.min(100,v));b.style.left=v+'%';$('.sl i').style.width=v+'%';$('.sl span').textContent=Math.round(v);return v};let v=40,s=40,h=false;cv.addEventListener('pointerenter',()=>h=true);cv.addEventListener('pointerleave',()=>h=false);b.addEventListener('pointerdown',()=>s=v);drag(b,dx=>v=set(s+dx/1.3));frame(t=>{if(!h)v=set(50+38*Math.sin(t/900))})});
+A('input','플로팅 라벨','Floating label','입력','입력을 시작하면 안내 글자가 위로 올라가 계속 보여요.','로그인, 회원가입, 문의 폼',
+`<label class="fl"><input value=""><span>이메일</span></label>`,`.fl{position:relative}.fl input{width:140px;height:46px;border:2px solid #c9ced6;border-radius:10px;background:#fff;padding:14px 11px 0;outline:0;transition:.2s}
+.fl span{position:absolute;left:13px;top:15px;color:#69707a;font-weight:500;transform-origin:0 0;transition:.22s var(--eo);pointer-events:none}
+.fl input:focus,.on .fl input{border-color:var(--b)}
+.fl input:focus+span,.fl.v span,.on .fl span{transform:translateY(-9px) scale(.82);color:#1767e0}`,({cv,$,auto})=>{const i=$('input'),l=$('.fl');i.oninput=()=>l.classList.toggle('v',!!i.value);i.onfocus=()=>{if(cv.classList.contains('on')){cv.classList.remove('on');i.value=''}};auto(1500,()=>{if(document.activeElement===i||l.classList.contains('v'))return;const o=cv.classList.toggle('on');i.value=o?'hello@':''})});
+A('input','검색창 확장','Expanding search','클릭','돋보기를 누르면 입력칸이 옆으로 펼쳐져요. 공간을 아껴요.','헤더 검색, 모바일 상단 바',
+`<div class="es">${S('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',18,'stroke-width="2.600"')}<span>무엇을 찾으세요?</span></div>`,`.es{width:42px;height:42px;border-radius:21px;background:#fff;padding:12px;display:flex;gap:9px;overflow:hidden;white-space:nowrap;transition:width .5s var(--eo)}
+.es svg{flex:none}.es span{color:#69707a;font-weight:500;opacity:0;transition:.3s}
+.on .es{width:150px}.on .es span{opacity:1;transition-delay:.18s}`,({toggle})=>toggle(1800));
+A('input','인증번호 입력','OTP input','입력','칸이 하나씩 채워지며 자동으로 다음 칸으로 넘어가요.','휴대폰 인증, 2단계 로그인',
+`<div class="ot">${R(4,()=>'<i></i>')}</div>`,`.ot{display:flex;gap:8px}.ot i{width:29px;height:38px;border-radius:9px;background:#fff;border:2px solid #d3d8df;display:grid;place-items:center;font-size:17px;transition:.2s}
+.ot .a{border-color:var(--b);box-shadow:0 0 0 3px #2b7fff2e}.ot .f{animation:ot .25s var(--sp)}@keyframes ot{from{transform:scale(.8)}}`,({$$,auto})=>{const b=$$('.ot i');let n=0;auto(520,()=>{b.forEach((e,i)=>{const f=i<n;if(f&&!e.textContent)e.classList.add('f');if(!f)e.classList.remove('f');e.textContent=f?'4829'[i]:'';e.classList.toggle('a',i==n)});n=(n+1)%7})});
+A('input','비밀번호 보기','Password reveal','클릭','눈 아이콘으로 가려진 글자를 보이거나 숨겨요.','로그인, 비밀번호 설정',
+`<div class="card pv"><span></span><b>${S('M2 12s4-6.500 10-6.500S22 12 22 12s-4 6.500-10 6.500S2 12 2 12zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',20)}<i></i></b></div>`,`.pv{width:136px;height:40px;padding:0 12px;display:flex;align-items:center;justify-content:space-between}
+.pv b{position:relative}.pv i{position:absolute;left:0;top:9px;width:22px;height:2.500px;border-radius:2px;background:var(--k);transform:rotate(45deg);transition:.25s}.on .pv i{transform:rotate(45deg) scaleX(0)}`,({cv,$,play})=>{const s=$('.pv span');s.textContent='••••••••';play(1500,()=>{s.textContent=cv.classList.toggle('on')?'motion26':'••••••••'})});
+A('input','드롭다운','Dropdown','클릭','누르면 선택 목록이 아래로 펼쳐지고 화살표가 뒤집혀요.','정렬 기준, 지역 선택, 메뉴',
+`<div class="dd"><div class="card">최신순 ${S('M6 9l6 6 6-6',16,'stroke-width="3"')}</div><div class="card l"><i>최신순</i><i>인기순</i><i>가격순</i></div></div>`,`.dd{position:absolute;left:38px;top:4px;width:104px}.dd>.card:first-child{display:flex;justify-content:space-between;padding:8px 11px}
+.dd svg{transition:.3s}.dd .l{margin-top:5px;padding:4px;transform-origin:top;opacity:0;transform:translateY(-6px) scaleY(.85);transition:.22s var(--eo)}
+.dd .l i{padding:2px 8px;border-radius:6px;font-weight:500}.dd .l i:first-child{background:#e6f0ff;color:#1558c4;font-weight:700}
+.on .dd svg{transform:rotate(180deg)}.on .dd .l{opacity:1;transform:none}`,({toggle})=>toggle(1700));
+A('input','휠 피커','Wheel picker','클릭','돌림판처럼 굴려 가운데 값을 골라요. 모바일에서 편해요.','시간, 날짜, 생년월일 선택',
+`<div class="wp"><i></i><div>${R(7,i=>`<b>오후 ${i+1}시</b>`)}</div></div>`,`.wp{width:112px;height:100px;overflow:hidden;position:relative;-webkit-mask:linear-gradient(transparent,#000 40%,#000 60%,transparent);mask:linear-gradient(transparent,#000 40%,#000 60%,transparent)}
+.wp i{position:absolute;inset:35px 0;border-radius:9px;background:#dfe9fb}.wp div{position:relative;transition:transform .5s var(--sp)}
+.wp b{display:block;height:30px;line-height:30px;text-align:center;transition:.4s;transform:scale(.82);color:#69707a}.wp .a{transform:scale(1.150);color:#1558c4}`,({$,$$,play})=>{let n=2,d=1;const go=()=>{$('.wp div').style.transform=`translateY(${35-n*30}px)`;$$('.wp b').forEach((e,i)=>e.classList.toggle('a',i==n));if(n>=6)d=-1;if(n<=0)d=1;n+=d};go();play(1000,go)});
+A('input','파일 끌어놓기','Drag & drop upload','드래그','파일을 가져오면 영역이 강조되어 놓을 곳을 알려요.','파일 첨부, 이미지 등록, 자료 제출',
+`<div class="dz">${S('M12 16V5M7 10l5-5 5 5M4 19h16',24)}<span>여기에 놓기</span><i></i></div>`,`.dz{width:138px;height:84px;border:2px dashed #b3bac5;border-radius:12px;display:grid;place-content:center;justify-items:center;gap:5px;position:relative;animation:dz 3s infinite}
+.dz i{position:absolute;right:-8px;bottom:-10px;width:26px;height:32px;border-radius:5px;background:#fff;box-shadow:0 3px 9px #0003;border-top:8px solid var(--b);animation:dzf 3s infinite}
+@keyframes dz{0%,30%,85%,100%{background:transparent}42%,70%{background:#dbe9ff;border-color:var(--b);transform:scale(1.040)}}
+@keyframes dzf{0%,10%{transform:none;opacity:1}45%,60%{transform:translate(-50px,-32px) rotate(-6deg);opacity:1}72%,99%{transform:translate(-50px,-32px) scale(.2);opacity:0}}`);
+A('input','글자 수 카운터','Character counter','입력','남은 글자 수를 알려 주고 한도에 가까워지면 색이 바뀌어요.','리뷰, 자기소개, 댓글 입력',
+`<div class="card cc"><p></p><small></small></div>`,`.cc{width:140px;height:74px;padding:11px;display:flex;flex-direction:column;justify-content:space-between}.cc p{font-weight:500}
+.cc small{align-self:flex-end;transition:.2s;font-size:11px;color:#69707a}.cc .w{color:#d0341a;transform:scale(1.200)}`,({$,auto})=>{const w='색도 예쁘고 배송도 빨라서 좋아요!!';let n=0;auto(170,()=>{n=(n+1)%30;const k=Math.min(n,20),s=$('small');$('p').textContent=w.slice(0,k);s.textContent=k+'/20';s.classList.toggle('w',k>16)})});
+A('input','스피드 다이얼','FAB speed dial','클릭','둥근 버튼을 누르면 관련 동작이 위로 차례대로 나와요.','글쓰기, 사진 올리기 같은 주요 기능 묶음',
+`<div class="fa">${[HEART,IMG,'M4 20l1-5L16 4l4 4L9 19z'].map(d=>`<i>${S(d,14)}</i>`).join('')}<b>${S(PLUS,20,'stroke-width="3"')}</b></div>`,`.fa{position:absolute;left:72px;bottom:7px;width:36px;height:36px}.fa>*{position:absolute;border-radius:50%;display:grid;place-items:center}
+.fa b{inset:0;background:var(--b);color:#fff;transition:.3s var(--eo)}.fa i{left:5px;top:5px;width:26px;height:26px;background:#fff;box-shadow:0 1px 5px #0002;opacity:0;transition:.35s var(--sp)}
+.on .fa b{transform:rotate(45deg)}.on .fa i{opacity:1;transform:translateY(-30px)}.on .fa i:nth-child(2){transform:translateY(-56px);transition-delay:.05s}.on .fa i:nth-child(1){transform:translateY(-82px) scale(.85);transition-delay:.1s}`,({toggle})=>toggle(1800));
+
+/* ═════════ 반응·감정 ═════════ */
+A('react','좋아요 버튼','Like button','클릭','하트가 통통 튀며 채워지고 작은 점들이 퍼져요.','게시물, 상품, 댓글',
+`<div class="lk">${S(HEART,46)}${R(8,i=>`<i style="--a:${i*45}deg"></i>`)}</div>`,`.lk{display:grid;place-items:center}.lk>*{grid-area:1/1}.lk svg{color:#9aa1ab;transition:fill .15s,color .15s}
+.lk i{width:6px;height:6px;border-radius:50%;background:var(--y);opacity:0}
+.on .lk svg{color:var(--r);fill:var(--r);animation:lk .5s var(--sp)}.on .lk i{animation:lkp .6s ease-out}
+@keyframes lk{from{transform:scale(.3)}}@keyframes lkp{from{transform:rotate(var(--a)) translateY(-14px);opacity:1}to{transform:rotate(var(--a)) translateY(-40px) scale(0);opacity:1}}`,({toggle})=>toggle(1400));
+A('react','더블 탭 좋아요','Double-tap like','더블 클릭','사진을 빠르게 두 번 누르면 큰 하트가 떠올라요.','사진 피드, 짧은 영상',
+`<div class="dt"><b>${S(HEART,52,'fill="#fff"')}</b></div>`,`.dt{width:138px;height:92px;border-radius:12px;background:linear-gradient(155deg,transparent 60%,#78aef8 61%),linear-gradient(205deg,transparent 55%,#9cc5fb 56%),#cfe3ff;display:grid;place-items:center;color:#fff}
+.dt b{opacity:0;filter:drop-shadow(0 3px 8px #1558c455)}`,({$,auto,an,cv})=>{const go=()=>an($('.dt b'),[{opacity:0,transform:'scale(.2) rotate(-14deg)'},{opacity:1,transform:'scale(1.25) rotate(-8deg)',offset:.2},{opacity:1,transform:'scale(1) rotate(-8deg)',offset:.35},{opacity:1,transform:'scale(1) rotate(-8deg)',offset:.7},{opacity:0,transform:'translateY(-26px) scale(1.1)'}],1200);let l=0;cv.addEventListener('click',()=>{const n=Date.now();if(n-l<400)go();l=n});auto(2000,go)});
+A('react','찜 버튼','Wishlist button','클릭','하트가 채워지고 글자가 바뀌어 저장됐음을 알려요.','쇼핑몰 상품, 숙소, 공연',
+`<button class="card wl">${S(HEART,18)}<span>찜하기</span></button>`,`.cv .wl{display:flex;gap:7px;align-items:center;padding:12px 18px;transition:.25s}
+.wl svg{transition:.3s var(--sp)}.cv.on .wl{background:#ffe9e4;color:#bb2a10}.on .wl svg{fill:var(--r);color:var(--r);transform:scale(1.200)}`,({cv,$,play})=>play(1500,()=>{$('span').textContent=cv.classList.toggle('on')?'찜했어요':'찜하기'}));
+A('react','북마크','Bookmark','클릭','책갈피가 아래에서 위로 차오르며 저장돼요.','글 저장, 레시피, 채용 공고',
+`<div class="bm">${S(MARK,46)}<b>${S(MARK,46,'fill="#2b7fff"')}</b></div>`,`.bm{display:grid;color:#9aa1ab}.bm>*{grid-area:1/1}.bm b{color:var(--b);clip-path:inset(100% 0 0);transition:clip-path .35s var(--eo)}
+.on .bm b{clip-path:inset(0)}.on .bm{animation:bm .45s var(--sp)}@keyframes bm{from{transform:translateY(8px) scaleY(.8)}}`,({toggle})=>toggle(1400));
+A('react','별점','Star rating','클릭','별이 차례로 채워지며 점수를 매겨요.','상품 후기, 강의 평가, 앱 리뷰',
+`<div class="sa">${R(5,()=>`<button>${S(STAR,25)}</button>`)}</div>`,`.sa{display:flex;gap:3px}.cv .sa button{color:#c5cad2}.sa svg{fill:currentColor}
+.cv .sa .a{color:var(--y);animation:sa .4s var(--sp) both;animation-delay:calc(var(--i)*60ms)}@keyframes sa{from{transform:scale(.3) rotate(-40deg)}}`,({$$,auto})=>{const b=$$('button');const go=n=>b.forEach((e,i)=>{e.style.setProperty('--i',i);e.classList.toggle('a',i<n)});b.forEach((e,i)=>e.onclick=()=>{go(0);void e.offsetWidth;go(i+1)});let k=0;const V=[4,0,5,0,3,0];auto(1100,()=>go(V[k++%6]))});
+A('react','이모지 반응','Reaction picker','호버','여러 이모지가 차례로 떠오르고 가리킨 것이 커져요.','채팅, 사내 게시판, SNS',
+`<div class="rx">${['👍','❤️','😂','😮','👏'].map(x=>`<button>${x}</button>`).join('')}</div>`,`.rx{display:flex;background:#fff;border-radius:26px;padding:7px 8px;box-shadow:0 2px 10px #1b2a441f}
+.cv .rx button{width:28px;font-size:20px;transition:transform .25s var(--sp);transform-origin:bottom}.cv .rx button:hover,.cv .rx .a{transform:scale(1.600) translateY(-5px)}`,({$$,auto,an})=>{const b=$$('button');let n=0;auto(600,()=>{b.forEach((e,i)=>e.classList.toggle('a',i==n));n=(n+1)%6})});
+A('react','떠오르는 하트','Floating hearts','클릭','누를 때마다 하트가 흔들리며 위로 떠올라요.','라이브 방송, 응원, 팬 이벤트',
+`<button class="fh">${S(HEART,24,'fill="#fff"')}</button>`,`.cv .fh{position:absolute;bottom:8px;width:42px;height:42px;border-radius:50%;background:var(--r);color:#fff;display:grid;place-items:center;z-index:1}
+.fh-p{position:absolute;left:79px;bottom:36px}`,({cv,play,wait})=>play(330,async()=>{const e=document.createElement('i'),c=['#ff4d2e','#ff7a9c','#2b7fff','#ffc21a'][Math.random()*4|0];e.className='fh-p';e.style.color=c;e.innerHTML='<svg viewBox="0 0 24 24" width="20" fill="currentColor"><path d="M12 21s-8.500-5.400-8.500-11.400A4.800 4.800 0 0 1 12 6.700a4.800 4.800 0 0 1 8.500 2.900C20.500 15.600 12 21 12 21z"/></svg>';cv.append(e);const x=Math.random()*60-30;e.animate([{transform:'scale(.3)',opacity:1},{transform:`translate(${x}px,-32px)`,offset:.5},{transform:`translate(${x*.4}px,-82px)`,opacity:0}],1500).finished.then(()=>e.remove());await wait(80)}));
+A('react','장바구니 담기','Fly to cart','클릭','상품이 곡선을 그리며 장바구니로 날아가요.','쇼핑몰, 배달 주문',
+`<i class="fc1"></i><b class="fc2">${S(CART,30)}<em>0</em></b><i class="fc3"></i>`,`.fc1,.fc3{position:absolute;left:20px;bottom:18px;width:44px;height:44px;border-radius:10px;background:#8fbaff}.fc3{opacity:0}
+.fc2{position:absolute;right:22px;top:16px}.fc2 em{position:absolute;right:-7px;top:-7px;min-width:18px;height:18px;border-radius:9px;background:#e0381b;color:#fff;font:700 11px/18px inherit;font-style:normal;text-align:center;font-size:11px;line-height:18px}`,
+({$,play,an})=>{let n=0;play(2000,async()=>{const f=$('.fc3');await an(f,[{opacity:1,transform:'none'},{transform:'translate(52px,-62px) scale(.7)',offset:.5},{opacity:1,transform:'translate(100px,-52px) scale(.2)',offset:.98},{opacity:0,transform:'translate(100px,-52px) scale(.2)'}],750,{easing:'ease-in-out'}).finished;n=n%9+1;$('em').textContent=n;an($('.fc2'),[{transform:'none'},{transform:'scale(1.25) rotate(-8deg)'},{transform:'none'}],350)})});
+A('react','팔로우 전환','Follow toggle','클릭','누르면 색과 글자, 너비가 부드럽게 바뀌어요.','프로필, 채널 구독, 알림 신청',
+`<button class="fo"><span>팔로우</span></button>`,`.cv .fo{width:86px;height:38px;border-radius:19px;background:#1f70ee;color:#fff;transition:.4s var(--eo)}.cv.on .fo{width:112px;background:#dfe3e9;color:var(--k)}`,({cv,$,play,an})=>play(1600,()=>{const s=$('span');s.style.display='block';s.textContent=cv.classList.toggle('on')?'✓ 팔로잉':'팔로우';an(s,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300)}));
+
+/* ═════════ 메뉴·이동 ═════════ */
+A('nav','탭 인디케이터','Tab indicator','클릭','밑줄이 선택한 탭으로 미끄러져 현재 위치를 알려요.','상품 상세의 정보·후기·문의 탭',
+`<div class="tx">${['홈','찜','마이'].map(x=>`<button>${x}</button>`).join('')}<i></i></div>`,`.tx{display:flex;border-bottom:2px solid var(--l);position:relative}.cv .tx button{width:46px;height:36px;color:#69707a;transition:.2s}.cv .tx .a{color:var(--k)}
+.tx i{position:absolute;left:8px;bottom:-2px;width:30px;height:3px;border-radius:3px;background:var(--b);transition:transform .35s var(--eo)}`,({$,$$,auto})=>{const b=$$('button');let n=0;const go=i=>{n=i;$('.tx i').style.transform=`translateX(${46*i}px)`;b.forEach((e,k)=>e.classList.toggle('a',k==i))};b.forEach((e,i)=>e.onclick=()=>go(i));go(0);auto(1300,()=>go((n+1)%3))});
+A('nav','햄버거 메뉴','Hamburger to X','클릭','세 줄 아이콘이 X로 바뀌어 메뉴가 열렸음을 알려요.','모바일 헤더 메뉴 버튼',
+`<div class="hb"><i></i><i></i><i></i></div>`,`.hb{width:40px;height:30px;position:relative}.hb i{position:absolute;left:0;width:100%;height:4.500px;border-radius:3px;background:var(--k);transition:.35s var(--eo)}
+.hb i:nth-child(2){top:13px}.hb i:nth-child(3){top:26px}.on .hb i:nth-child(1){transform:translateY(13px) rotate(45deg)}.on .hb i:nth-child(2){transform:scaleX(0)}.on .hb i:nth-child(3){transform:translateY(-13px) rotate(-45deg)}`,({toggle})=>toggle(1300));
+A('nav','드로어','Drawer','클릭','화면 옆에서 메뉴판이 밀려 나와요.','모바일 전체 메뉴, 필터, 장바구니',
+`<div class="phone dw"><div style="padding:14px 10px;display:grid;gap:9px">${LN(60,100,90,100,75)}</div><b></b><div class="p">${LN(80,60,70,50)}</div></div>`,`.dw b{position:absolute;inset:0;background:#151a2280;opacity:0;transition:.35s}.dw .p{position:absolute;inset:0 30px 0 0;background:#fff;padding:16px 10px;display:grid;gap:11px;align-content:start;transform:translateX(-100%);transition:.4s var(--eo)}
+.dw .p .ln{background:#b9d3fd}.on .dw b{opacity:1}.on .dw .p{transform:none}`,({toggle})=>toggle(1700));
+A('nav','바텀 시트','Bottom sheet','클릭','아래에서 판이 올라와 추가 선택지를 보여 줘요.','공유하기, 옵션 선택, 지도 상세',
+`<div class="phone bs"><div style="padding:14px 10px;display:grid;gap:9px">${LN(60,100,90,100,75)}</div><b></b><div class="p"><i class="g"></i>${LN(90,70)}<i class="k"></i></div></div>`,`.bs b{position:absolute;inset:0;background:#151a2280;opacity:0;transition:.35s}.bs .p{position:absolute;left:0;right:0;bottom:10px;height:66px;background:#fff;border-radius:12px 12px 0 0;padding:7px 10px;display:grid;gap:7px;align-content:start;transform:translateY(80px);transition:.45s var(--eo)}
+.bs .g{width:22px;height:4px;border-radius:4px;background:#b9c0ca;margin:auto}.bs .k{height:17px;border-radius:6px;background:var(--b)}.on .bs b{opacity:1}.on .bs .p{transform:none}`,({toggle})=>toggle(1700));
+A('nav','모달','Modal dialog','클릭','배경을 어둡게 하고 가운데에 창을 띄워 집중하게 해요.','삭제 확인, 로그인, 중요한 안내',
+`<div class="mo"><div>${LN(100,80,90,70)}</div><b></b><div class="card p">${LN(70,100)}<span><i></i><i></i></span></div></div>`,`.mo{position:absolute;inset:0;display:grid;place-items:center}.mo>*{grid-area:1/1}.mo>div:first-child{width:140px;display:grid;gap:12px}.mo b{width:100%;height:100%;background:#151a2288;opacity:0;transition:.3s}
+.mo .p{width:104px;padding:14px;display:grid;gap:7px;opacity:0;transform:scale(.85) translateY(8px);transition:.35s var(--sp)}.mo span{display:flex;gap:6px;margin-top:5px}.mo span i{flex:1;height:18px;border-radius:6px;background:#e3e6eb}.mo span i+i{background:var(--b)}
+.on .mo b{opacity:1}.on .mo .p{opacity:1;transform:none}`,({toggle})=>toggle(1700));
+A('nav','아코디언','Accordion','클릭','제목을 누르면 내용이 펼쳐지고 다시 누르면 접혀요.','자주 묻는 질문, 상품 상세 정보',
+`<div class="ac">${R(3,i=>`<button class="card"><b>질문 ${i+1}${S('M6 9l6 6 6-6',14,'stroke-width="3"')}</b><span><i>${LN(100,70)}</i></span></button>`)}</div>`,`.ac{width:140px;display:grid;gap:5px}.cv .ac button{background:#fff;padding:4px 10px;text-align:left}.ac b{display:flex;justify-content:space-between}.ac svg{transition:.3s}
+.ac span{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--eo)}.ac span>i{overflow:hidden;display:grid;gap:5px}.ac span>i::before{content:"";height:1px}.ac .a span{grid-template-rows:1fr}.ac .a svg{transform:rotate(180deg)}`,({$$,auto})=>{const b=$$('button');let n=0;const go=i=>{n=i;b.forEach((e,k)=>e.classList.toggle('a',k==i&&!e.classList.contains('a')))};b.forEach((e,i)=>e.onclick=()=>go(i));go(0);auto(1500,()=>go((n+1)%3))});
+A('nav','축소되는 헤더','Shrinking header','스크롤','내려가면 헤더가 얇아져 본문을 더 넓게 보여 줘요.','브랜드 사이트, 블로그, 쇼핑몰 상단',
+`<div class="phone sd"><div class="h"><b></b></div><div class="c">${R(5,()=>`<i></i>`)}</div></div>`,`.sd .h{position:absolute;z-index:1;inset:0 0 auto;height:calc(44px - var(--p,0)*24px);background:var(--b);display:grid;place-items:center}.sd .h b{width:36px;height:9px;border-radius:5px;background:#fff;transform:scale(calc(1.300 - var(--p,0)*.6))}
+.sd .c{padding:52px 8px 0;display:grid;gap:7px;transform:translateY(calc(var(--p,0)*-90px))}.sd .c i{height:32px;border-radius:7px;background:#e6e9ee}`,({prog})=>prog(4500));
+A('nav','숨는 헤더','Hide on scroll','스크롤','내릴 때는 숨고 올릴 때는 바로 나타나요.','모바일 웹, 긴 글, 피드',
+`<div class="phone hh"><div class="h">${LN(40)}</div><div class="c">${R(6,()=>'<i></i>')}</div></div>`,`.hh .h{position:absolute;z-index:1;inset:0 0 auto;height:26px;padding:10px 8px;background:#fff;box-shadow:0 1px 5px #0002;animation:hh 5s infinite}.hh .h .ln{background:var(--b)}
+.hh .c{padding:34px 8px 0;display:grid;gap:7px;animation:hhc 5s ease-in-out infinite}.hh .c i{height:32px;border-radius:7px;background:#e6e9ee}
+@keyframes hh{0%,10%{transform:none}20%,52%{transform:translateY(-32px)}62%,100%{transform:none}}@keyframes hhc{0%,8%{transform:none}50%{transform:translateY(-130px)}92%,100%{transform:none}}`);
+A('nav','스크롤 스파이','Scrollspy','스크롤','보고 있는 부분에 맞춰 목차가 자동으로 강조돼요.','긴 문서, 가이드, 한 페이지 사이트',
+`<div class="card sy"><div class="n">${R(3,()=>'<b></b>')}</div><div class="v"><div>${['#cfe2ff','#ffe3b0','#c9efd8'].map(c=>`<i style="background:${c}"></i>`).join('')}</div></div></div>`,`.sy{width:144px;height:92px;display:flex;overflow:hidden}.sy .n{width:42px;padding:14px 8px;display:grid;gap:11px;align-content:start}.sy b{height:7px;border-radius:4px;background:var(--l);transition:.25s}.sy .a{background:var(--b);transform:scaleX(1.100)}
+.sy .v{flex:1;overflow:hidden;padding:8px}.sy .v div{display:grid;gap:8px;transform:translateY(calc(var(--p,0)*-152px))}.sy .v i{height:68px;border-radius:8px}`,({$$,prog})=>{const b=$$('.sy b');prog(5500,p=>b.forEach((e,i)=>e.classList.toggle('a',i==Math.round(p*2))))});
+A('nav','맨 위로','Back to top','스크롤','조금 내려가면 버튼이 나타나고 누르면 부드럽게 올라가요.','긴 목록, 블로그, 상품 페이지',
+`<div class="phone bt"><div class="c">${R(6,()=>'<i></i>')}</div><b>${S('M12 19V5M6 11l6-6 6 6',14,'stroke-width="3"')}</b></div>`,`.bt .c{padding:8px;display:grid;gap:7px;transform:translateY(calc(var(--p,0)*-125px))}.bt .c i{height:32px;border-radius:7px;background:#e6e9ee}
+.bt b{position:absolute;right:8px;bottom:18px;width:26px;height:26px;border-radius:50%;background:var(--b);color:#fff;display:grid;place-items:center;transform:scale(0);transition:.3s var(--sp)}.bt .a{transform:none}`,({$,prog})=>prog(4500,p=>$('.bt b').classList.toggle('a',p>.35)));
+A('nav','하단 탭 바','Bottom tab bar','클릭','선택한 아이콘이 떠오르며 지금 있는 메뉴를 알려요.','모바일 앱, 모바일 웹 주요 메뉴',
+`<div class="card bb">${['M4 11l8-7 8 7v9H4z','M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',HEART,'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 3.500-6 8-6s8 2 8 6'].map(d=>`<button>${S(d,19,'stroke-width="2.300"')}</button>`).join('')}</div>`,`.bb{display:flex;padding:5px}.cv .bb button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#727985;transition:.35s var(--sp)}.cv .bb .a{background:var(--b);color:#fff;transform:translateY(-13px);box-shadow:0 5px 12px #2b7fff55}`,({$$,auto})=>{const b=$$('button');let n=0;const go=i=>{n=i;b.forEach((e,k)=>e.classList.toggle('a',k==i))};b.forEach((e,i)=>e.onclick=()=>go(i));go(0);auto(1100,()=>go((n+1)%4))});
+A('nav','도크 확대','Dock magnification','호버','커서에 가까운 아이콘일수록 크게 부풀어요.','앱 실행 줄, 포트폴리오 메뉴',
+`<div class="dk">${['#2b7fff','#ff4d2e','#ffc21a','#1fb45a','#a05cff'].map(c=>`<i style="background:${c}"></i>`).join('')}</div>`,`.dk{position:absolute;bottom:20px;display:flex;gap:5px;align-items:flex-end;background:#fff;border-radius:13px;padding:6px;height:36px}.dk i{width:23px;height:23px;border-radius:7px}`,({$$,track})=>{const b=$$('.dk i');track(x=>b.forEach((e,i)=>{const d=Math.abs(x-(38+i*26)),s=23+18*Math.max(0,1-d/48);e.style.width=e.style.height=s+'px'}))});
+A('nav','컨텍스트 메뉴','Context menu','오른쪽 클릭','누른 자리에서 관련 메뉴가 펼쳐져요.','파일 관리, 편집 도구, 메시지 길게 누르기',
+`<div class="card cx"><i>복사</i><i>이름 바꾸기</i><i>삭제</i></div>`,`.cx{position:absolute;left:0;top:0;width:88px;padding:4px;transform-origin:0 0;opacity:0;box-shadow:0 4px 16px #1b2a4430}.cx i{padding:5px 8px;border-radius:6px;font-weight:500;font-size:11px}.cx i:last-child{color:#d0341a}`,({$,cv,auto,an,pos})=>{const go=(x,y)=>{x=Math.min(x,88);y=Math.min(y,34);an($('.cx'),[{opacity:0,transform:`translate(${x}px,${y}px) scale(.6)`},{opacity:1,transform:`translate(${x}px,${y}px)`}],260)};cv.addEventListener('contextmenu',e=>{e.preventDefault();const p=pos(e);go(p.x,p.y)});cv.addEventListener('click',e=>{const p=pos(e);go(p.x,p.y)});auto(1500,()=>go(8+Math.random()*80,4+Math.random()*30))});
+A('nav','커맨드 팔레트','Command palette','입력','단축키로 검색창을 띄워 원하는 기능을 바로 실행해요.','업무 도구, 관리자 화면, 문서 사이트',
+`<div class="card cl"><div><span></span><b></b></div>${R(3,()=>`<i>${LN(100)}</i>`)}</div>`,`.cl{width:142px;padding:6px}.cl div{display:flex;align-items:center;height:24px;padding:0 7px;border-bottom:1.500px solid var(--l);margin-bottom:4px}.cl b{width:1.500px;height:13px;background:var(--b);margin-left:1px;animation:cl 1s steps(1) infinite}
+.cl>i{padding:7px 8px;border-radius:6px;transition:.2s}.cl .a{background:#dbe9ff}.cl .a .ln{background:#8ab6fb}@keyframes cl{50%{opacity:0}}`,({$,$$,auto})=>{let n=0;const r=$$('.cl>i');auto(320,()=>{n=(n+1)%15;$('span').textContent='새 문서'.slice(0,n);const k=n<6?0:Math.min(2,(n-5)>>1);r.forEach((e,i)=>e.classList.toggle('a',i==k))})});
+A('nav','방사형 메뉴','Radial menu','클릭','가운데 버튼 주위로 메뉴가 원을 그리며 펼쳐져요.','그림 도구, 게임, 터치 기기 빠른 메뉴',
+`<div class="rm">${R(6,i=>`<i style="--a:${i*60}deg;--i:${i}"></i>`)}<b>${S(PLUS,18,'stroke-width="3"')}</b></div>`,`.rm{display:grid;place-items:center}.rm>*{grid-area:1/1;border-radius:50%}.rm b{width:34px;height:34px;background:var(--b);color:#fff;display:grid;place-items:center;z-index:1;transition:.35s}
+.rm i{width:19px;height:19px;background:#8fbaff;transition:.4s var(--sp);transition-delay:calc(var(--i)*30ms);transform:rotate(var(--a)) scale(.3)}.on .rm i{transform:rotate(var(--a)) translateY(-39px)}.on .rm b{transform:rotate(135deg)}`,({toggle})=>toggle(1700));
+
+/* ═════════ 화면 전환 ═════════ */
+const BX=`<i class="bx1"></i>`,bx='.bx1{width:52px;height:52px;border-radius:14px;background:var(--b)}\n';
+A('trans','페이드','Fade','자동','투명도만 바꿔 부드럽게 나타나고 사라져요. 가장 기본이에요.','이미지 교체, 안내문, 거의 모든 등장',
+BX.replace('bx1','bx1 fd'),bx+`.fd{animation:fd 1.500s ease-in-out infinite alternate}@keyframes fd{0%,15%{opacity:0}85%,100%{opacity:1}}`);
+A('trans','슬라이드 인','Slide in','자동','한쪽에서 미끄러져 들어와 방향과 순서를 느끼게 해요.','패널, 알림, 다음 화면',
+BX.replace('bx1','bx1 si'),bx+`.si{animation:si 2.400s var(--eo) infinite}@keyframes si{0%{transform:translateX(-130px)}35%,70%{transform:none}100%{transform:translateX(130px)}}`);
+A('trans','스케일 인','Scale in','자동','작은 크기에서 커지며 나타나 존재감을 줘요.','팝업, 메뉴, 새로 추가된 항목',
+BX.replace('bx1','bx1 sn'),bx+`.sn{animation:sn 2.200s var(--eo) infinite}@keyframes sn{0%{transform:scale(0);opacity:0}30%,80%{transform:none;opacity:1}100%{transform:scale(.8);opacity:0}}`);
+A('trans','스프링','Spring','자동','용수철처럼 목표를 살짝 넘었다가 돌아와 생생해요.','토글, 카드 놓기, 재미있는 등장',
+BX.replace('bx1','bx1 sq'),bx+`.sq{animation:sq 2.200s linear infinite}@keyframes sq{0%{transform:translateX(-50px)}10%{transform:translateX(70px)}18%{transform:translateX(38px)}26%{transform:translateX(56px)}34%{transform:translateX(47px)}42%,80%{transform:translateX(50px)}100%{transform:translateX(-50px)}}`);
+A('trans','바운스','Bounce','자동','공처럼 바닥에 닿아 튀어 올라 시선을 끌어요.','강조 아이콘, 지도 핀, 이벤트',
+`<i class="bc"></i><b class="bcs"></b>`,`.bc{grid-area:1/1;width:32px;height:32px;border-radius:50%;background:var(--r);animation:bc .55s cubic-bezier(.3,.6,.6,1) infinite alternate}.bcs{grid-area:1/1;width:30px;height:5px;border-radius:50%;background:#0002;margin-top:64px;animation:bcs .55s cubic-bezier(.3,.6,.6,1) infinite alternate}
+@keyframes bc{0%{transform:translateY(16px) scale(1.150,.82)}12%{transform:translateY(10px)}100%{transform:translateY(-32px)}}@keyframes bcs{to{transform:scale(.5);opacity:.4}}`);
+A('trans','플립','Card flip','클릭','카드가 뒤집혀 뒷면의 내용을 보여 줘요.','팀원 소개, 단어장, 상품 정보',
+`<div class="fp"><b>앞면</b><b>뒷면</b></div>`,`.fp{width:74px;height:88px;display:grid;transform-style:preserve-3d;transition:transform .7s var(--eo)}.fp b{grid-area:1/1;border-radius:12px;display:grid;place-items:center;background:#1f70ee;color:#fff;backface-visibility:hidden}.fp b+b{background:#fff;color:var(--k);transform:rotateY(180deg)}
+.cv{perspective:500px}.on .fp{transform:rotateY(180deg)}`,({toggle})=>toggle(1700));
+A('trans','크로스페이드','Crossfade','자동','앞 이미지가 사라지는 동안 다음 이미지가 겹쳐 나타나요.','메인 배너, 제품 색상 변경',
+`<div class="xf"><i></i><i></i><i></i></div>`,`.xf{width:130px;height:84px;display:grid}.xf i{grid-area:1/1;border-radius:12px;background:linear-gradient(135deg,#8fbaff,#2b7fff);animation:xf 4.500s infinite}.xf i:nth-child(2){background:linear-gradient(135deg,#ffd76e,#ff8a5c);animation-delay:1.500s;opacity:0}.xf i:nth-child(3){background:linear-gradient(135deg,#a6e8c2,#1fb45a);animation-delay:3s;opacity:0}
+@keyframes xf{0%{opacity:0}12%,34%{opacity:1}46%,100%{opacity:0}}`);
+A('trans','와이프','Wipe reveal','자동','가림막이 걷히듯 한쪽부터 드러나요.','이미지 등장, 섹션 전환, 제목',
+`<i class="wi"></i>`,`.wi{width:130px;height:84px;border-radius:12px;background:linear-gradient(135deg,#8fbaff,#2b7fff);animation:wi 2.800s var(--eo) infinite}@keyframes wi{0%{clip-path:inset(0 100% 0 0)}40%,60%{clip-path:inset(0)}100%{clip-path:inset(0 0 0 100%)}}`);
+A('trans','원형 리빌','Circular reveal','클릭','누른 지점에서 원이 커지며 새 화면이 열려요.','테마 전환, 전체 메뉴 열기',
+`<div class="ci"><i></i><b>${S(PLUS,16,'stroke-width="3"')}</b></div>`,`.ci{position:absolute;inset:0;background:#dbe9ff}.ci i{position:absolute;inset:0;background:var(--b);clip-path:circle(13px at 152px 88px);transition:clip-path .7s var(--eo)}.ci b{position:absolute;left:144px;top:80px;color:#fff;transition:.5s}
+.on .ci i{clip-path:circle(200px at 152px 88px)}.on .ci b{transform:rotate(45deg)}`,({toggle})=>toggle(1700));
+A('trans','공유 요소 전환','Shared element','클릭','목록의 사진이 그대로 커져 상세 화면의 사진이 돼요.','갤러리, 상품 목록에서 상세로 이동',
+`<div class="phone sx"><b></b><b></b><b></b><b></b><i></i><div>${LN(80,100,60)}</div></div>`,`.sx>b{position:absolute;width:35px;height:40px;border-radius:7px;background:#e3e6eb;transition:.3s}.sx>b:nth-child(1){left:7px;top:8px}.sx>b:nth-child(2){left:48px;top:8px}.sx>b:nth-child(3){left:7px;top:54px}.sx>b:nth-child(4){left:48px;top:54px}
+.sx>i{position:absolute;left:48px;top:8px;width:35px;height:40px;border-radius:7px;background:var(--b);transition:.55s var(--eo)}.sx>div{position:absolute;left:8px;right:8px;top:74px;display:grid;gap:6px;opacity:0;transform:translateY(8px);transition:.3s}
+.on .sx>b{opacity:0}.on .sx>i{left:0;top:0;width:90px;height:64px;border-radius:0}.on .sx>div{opacity:1;transform:none;transition-delay:.25s}`,({toggle})=>toggle(1800));
+A('trans','페이지 밀기','Push transition','클릭','새 화면이 옆에서 밀고 들어오고 이전 화면은 뒤로 빠져요.','모바일 앱의 상세 이동과 뒤로 가기',
+`<div class="phone pp"><div>${LN(60,100,90,100,80,100,50)}</div><div class="n">${LN(40)}<i></i>${LN(100,80)}</div></div>`,`.pp>div{position:absolute;inset:0;background:#fff;padding:13px 10px;display:grid;gap:8px;align-content:start;transition:transform .5s var(--eo)}.pp .n{background:#dbe9ff;transform:translateX(100%);box-shadow:-5px 0 14px #0002}.pp .n>i:nth-child(2){height:38px;border-radius:7px;background:var(--b)}
+.on .pp>div{transform:translateX(-30%)}.on .pp .n{transform:none}`,({toggle})=>toggle(1700));
+A('trans','스태거','Stagger','클릭','여러 항목이 조금씩 시간차를 두고 차례로 나타나요.','카드 목록, 메뉴, 특징 소개',
+`<div class="sj">${R(8,i=>`<i style="--i:${i}"></i>`)}</div>`,`.sj{display:grid;grid-template-columns:repeat(4,26px);gap:8px}.sj i{height:32px;border-radius:7px;background:var(--b)}.sj.go i{animation:sj .5s var(--eo) both;animation-delay:calc(var(--i)*70ms)}@keyframes sj{from{opacity:0;transform:translateY(20px)}}`,({$,play,re})=>play(2200,()=>re($('.sj'),'go')));
+A('trans','레이아웃 전환','Layout (FLIP) transition','클릭','목록과 격자처럼 배치가 바뀔 때 항목이 제자리를 찾아가요.','보기 방식 변경, 필터, 정렬',
+`<div class="ly"><i></i><i></i><i></i><i></i></div>`,`.ly{width:120px;height:92px;position:relative}.ly i{position:absolute;width:56px;height:42px;border-radius:8px;background:#5b9bff;transition:.55s var(--eo)}.ly i:nth-child(2){left:64px;background:#ffb43a}.ly i:nth-child(3){top:50px;background:#4cc583}.ly i:nth-child(4){left:64px;top:50px;background:#ff7a5c}
+.on .ly i{left:0;width:120px;height:18px}.on .ly i:nth-child(2){top:24.500px}.on .ly i:nth-child(3){top:49px}.on .ly i:nth-child(4){top:73.500px}`,({toggle})=>toggle(1500));
+A('trans','모핑','Shape morph','자동','한 모양이 다른 모양으로 끊김 없이 바뀌어요.','로고, 아이콘 변화, 브랜드 그래픽',
+`<i class="mp"></i>`,`.mp{width:66px;height:66px;background:var(--b);animation:mp 4.500s var(--eo) infinite}@keyframes mp{0%,20%,100%{border-radius:50%}33%,53%{border-radius:10px;transform:rotate(90deg);background:#ff8a3c}66%,86%{border-radius:50% 0 50% 50%;transform:rotate(135deg);background:#1fb45a}}`);
+A('trans','아이콘 전환','Icon morph','클릭','재생이 일시정지로 바뀌듯 아이콘 모양으로 상태를 알려요.','영상·음악 재생, 음소거, 펼치기',
+`<div class="im"><i></i><i></i></div>`,`.im{width:60px;height:60px;border-radius:50%;background:var(--b);display:flex;align-items:center;justify-content:center}.im i{width:12px;height:26px;background:#fff;clip-path:polygon(0 0,100% 25%,100% 75%,0 100%);transition:.35s var(--eo)}.im i+i{clip-path:polygon(0 25%,100% 50%,100% 50%,0 75%);margin-left:-.5px}
+.on .im i{width:8px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}.on .im i+i{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);margin-left:7px}`,({toggle})=>toggle(1300));
+A('trans','켄 번스 효과','Ken Burns','자동','정지된 사진을 천천히 확대하고 움직여 영상처럼 보여 줘요.','메인 배경 사진, 여행·부동산 사이트',
+`<div class="kb"><i></i></div>`,`.kb{width:140px;height:90px;border-radius:12px;overflow:hidden}.kb i{height:100%;background:radial-gradient(circle at 76% 26%,#ffd65c 9px,transparent 10px),linear-gradient(152deg,transparent 58%,#2f7d5b 59%),linear-gradient(208deg,transparent 52%,#4ca377 53%),linear-gradient(#8fc7ff,#dff0ff);animation:kb 6s ease-in-out infinite alternate}@keyframes kb{to{transform:scale(1.600) translate(-14px,9px)}}`);
+A('trans','이징 비교','Easing curves','자동','같은 거리도 속도 변화에 따라 느낌이 달라져요. 위부터 일정하게, 끝에서 느리게, 튕기며.','모션의 성격을 정할 때',
+`<div class="ez"><i></i><i></i><i></i></div>`,`.ez{width:140px;display:grid;gap:12px}.ez i{width:20px;height:20px;border-radius:50%;background:var(--m);animation:ez 1.600s linear infinite alternate}.ez i:nth-child(2){background:var(--b);animation-timing-function:cubic-bezier(.1,.9,.2,1)}.ez i:nth-child(3){background:var(--r);animation-timing-function:cubic-bezier(.5,-.3,.3,1.400)}@keyframes ez{0%,8%{transform:none}92%,100%{transform:translateX(120px)}}`);
+
+/* ═════════ 스크롤·제스처 ═════════ */
+A('scroll','스크롤 리빌','Scroll reveal','스크롤','화면에 들어온 요소가 아래에서 떠오르며 나타나요.','회사 소개, 랜딩 페이지 섹션',
+`<div class="phone"><div class="sv">${R(6,()=>'<i></i>')}</div></div>`,`.sv{padding:8px;display:grid;gap:8px;transform:translateY(calc(var(--p,0)*-130px))}.sv i{height:34px;border-radius:7px;background:#8fbaff;opacity:0;transform:translateY(18px) scale(.94);transition:.45s var(--eo)}.sv .a{opacity:1;transform:none}`,({$$,prog})=>{const b=$$('.sv i');prog(5500,p=>b.forEach((e,i)=>e.classList.toggle('a',i*42-p*130<72)))});
+A('scroll','패럴랙스','Parallax','스크롤','배경과 앞쪽이 다른 속도로 움직여 깊이가 느껴져요.','메인 화면, 스토리텔링 페이지',
+`<div class="px"><i></i><i></i><i></i></div>`,`.px{position:absolute;inset:0;background:linear-gradient(#a9d2ff,#eaf5ff);overflow:hidden}.px i{position:absolute;left:-20px;right:-20px;height:130px}.px i:nth-child(1){left:118px;right:auto;top:14px;width:28px;height:28px;border-radius:50%;background:#ffd65c;transform:translateY(calc(var(--p)*12px))}
+.px i:nth-child(2){top:66px;background:#6fb491;clip-path:polygon(0 30%,25% 0,50% 28%,75% 4%,100% 32%,100% 100%,0 100%);transform:translateY(calc(var(--p)*-26px))}.px i:nth-child(3){top:96px;background:#2f7d5b;clip-path:polygon(0 12%,35% 26%,65% 0,100% 20%,100% 100%,0 100%);transform:translateY(calc(var(--p)*-66px))}`,({prog})=>prog(4500));
+A('scroll','카드 쌓기','Sticky card stack','스크롤','카드가 위에 붙어 멈추고 다음 카드가 그 위로 겹쳐요.','서비스 특징, 작업 과정 소개',
+`<div class="ck">${['#5b9bff','#ffb43a','#4cc583'].map((c,i)=>`<i style="background:${c};--i:${i}">${i+1}</i>`).join('')}</div>`,`.ck i{position:absolute;left:32px;top:calc(14px + var(--i)*10px);width:116px;height:72px;border-radius:12px;padding:8px 12px;font-size:15px;color:#17191c;box-shadow:0 -2px 8px #0002;transform:translateY(calc(max(0,var(--i) - var(--p,0)*2)*105px))}`,({prog})=>prog(5500));
+A('scroll','가로 스크롤 섹션','Horizontal scroll section','스크롤','아래로 스크롤하면 내용이 옆으로 흘러가요.','포트폴리오, 연혁, 제품 라인업',
+`<div class="hs">${R(5,i=>`<i>${i+1}</i>`)}</div>`,`.hs{position:absolute;left:18px;top:22px;display:flex;gap:10px;transform:translateX(calc(var(--p,0)*-232px))}.hs i{width:66px;height:72px;border-radius:11px;background:#cfe2ff;color:#1558c4;font-size:20px;display:grid;place-items:center}.hs i:nth-child(even){background:#fff}`,({prog})=>prog(5500));
+A('scroll','스냅 캐러셀','Snap carousel','드래그','옆으로 넘기면 카드가 가운데에 딱 맞춰 멈춰요.','추천 상품, 후기, 배너',
+`<div class="sc2">${R(4,()=>'<i></i>')}</div>`,`.sc2{position:absolute;left:45px;top:18px;display:flex;gap:10px;transition:transform .5s var(--sp)}.sc2 i{width:90px;height:80px;border-radius:12px;background:#8fbaff;transition:.4s;transform:scale(.88);opacity:.6}.sc2 .a{transform:none;opacity:1}`,({$,$$,cv,drag,auto})=>{const l=$('.sc2'),b=$$('.sc2 i');let n=0,d=1;const go=()=>{l.style.transition='';l.style.transform=`translateX(${-100*n}px)`;b.forEach((e,i)=>e.classList.toggle('a',i==n))};drag(cv,dx=>{l.style.transition='none';l.style.transform=`translateX(${-100*n+dx}px)`},dx=>{n=Math.max(0,Math.min(3,n-(dx>25?1:dx<-25?-1:0)));go()});go();auto(1300,()=>{if(n>=3)d=-1;if(n<=0)d=1;n+=d;go()})});
+A('scroll','커버플로','Coverflow','자동','가운데 카드는 앞에, 양옆 카드는 비스듬히 뒤에 놓여요.','앨범, 포스터, 추천 콘텐츠',
+`<div class="cw">${['#2b7fff','#ff8a3c','#1fb45a','#a05cff','#ffc21a'].map(c=>`<i style="background:${c}"></i>`).join('')}</div>`,`.cw{display:grid;perspective:380px}.cw i{grid-area:1/1;width:62px;height:78px;border-radius:9px;transition:.6s var(--eo)}`,({$$,play})=>{const b=$$('.cw i');let n=2;const go=()=>{n=(n+1)%5;b.forEach((e,i)=>{let d=((i-n+7)%5)-2;e.style.transform=`translateX(${d*36}px) translateZ(${-Math.abs(d)*50}px) rotateY(${d*-34}deg)`;e.style.zIndex=5-Math.abs(d);e.style.opacity=Math.abs(d)>1?.45:1})};go();play(1300,go)});
+A('scroll','마퀴','Marquee','자동','글자나 로고가 끊기지 않고 계속 옆으로 흘러가요.','협력사 로고, 공지, 이벤트 문구',
+`<div class="mq"><div>${R(2,()=>'<b>NEW ARRIVAL</b><i></i><b>FREE SHIPPING</b><i></i>')}</div></div>`,`.mq{position:absolute;left:0;right:0;background:#2f3338;color:#fff;padding:12px 0;overflow:hidden}.mq div{display:flex;width:max-content;align-items:center;animation:mq 7s linear infinite}.mq b{white-space:nowrap;font-size:14px}.mq i{width:8px;height:8px;border-radius:50%;background:var(--y);margin:0 14px}@keyframes mq{to{transform:translateX(-50%)}}`);
+A('scroll','밀어서 삭제','Swipe to delete','드래그','항목을 옆으로 밀면 삭제 버튼이 드러나요.','메일, 메시지, 할 일 목록',
+`<div class="sw2">${R(3,i=>`<div><b>삭제</b><i>${LN(70,45)}</i></div>`)}</div>`,`.sw2{width:146px;display:grid;gap:6px}.sw2 div{position:relative;border-radius:8px;overflow:hidden;background:#e0381b}.sw2 b{position:absolute;right:11px;top:7px;color:#fff}.sw2 div>i{position:relative;background:#fff;padding:7px 11px;display:grid;gap:5px}`,({$$,drag,auto,an})=>{const r=$$('.sw2 div>i');r.forEach(e=>{let o=0;drag(e,dx=>{e.getAnimations().forEach(a=>a.cancel());e.style.transform=`translateX(${Math.max(-60,Math.min(0,o+dx))}px)`},dx=>{o=o+dx<-24?-44:0;e.style.transition='transform .25s';e.style.transform=`translateX(${o}px)`;setTimeout(()=>e.style.transition='',260)})});auto(2300,()=>an(r[1],[{transform:'none'},{transform:'translateX(-44px)',offset:.3},{transform:'translateX(-44px)',offset:.7},{transform:'none'}],1900,{fill:'none'}))});
+A('scroll','카드 넘기기','Swipe cards','드래그','카드를 좌우로 던지듯 넘겨 고르거나 건너뛰어요.','취향 고르기, 매칭, 퀴즈',
+`<div class="tn"><i></i><i></i><i></i></div>`,`.tn{display:grid}.tn i{grid-area:1/1;width:68px;height:86px;border-radius:13px;box-shadow:0 2px 9px #1b2a4426}`,({$,$$,drag,auto,an})=>{const c=['#5b9bff','#ffb43a','#4cc583','#ff7a5c'],b=$$('.tn i');let k=0,busy=false;const lay=()=>b.forEach((e,i)=>{e.getAnimations().forEach(a=>a.cancel());e.style.background=c[(k+2-i)%4];e.style.transform=`translateY(${(2-i)*-5}px) scale(${1-(2-i)*.07})`});lay();const t=b[2];const out=async(s,x=0)=>{if(busy)return;busy=true;await an(t,[{transform:`translateX(${x}px) rotate(${x/6}deg)`,opacity:1},{transform:`translateX(${s*140}px) rotate(${s*26}deg)`,opacity:0}],420,{easing:'ease-in'}).finished;k++;lay();busy=false};drag(t,(dx,dy)=>{if(!busy)t.style.transform=`translate(${dx}px,${dy*.4}px) rotate(${dx/6}deg)`},dx=>Math.abs(dx)>30?out(Math.sign(dx),dx):lay());let s=1;auto(1500,()=>out(s*=-1))});
+A('scroll','끌어서 순서 바꾸기','Drag to reorder','드래그','항목을 집어 옮기면 나머지가 자리를 비켜 줘요.','할 일, 재생 목록, 메뉴 관리',
+`<div class="dr">${['가','나','다'].map(x=>`<div>${x}<i></i></div>`).join('')}</div>`,`.dr{width:130px;height:90px;position:relative}.dr div{position:absolute;left:0;right:0;height:26px;border-radius:8px;background:#fff;padding:5px 11px;display:flex;justify-content:space-between;align-items:center;transition:transform .3s var(--eo),box-shadow .2s}.dr div>i{width:12px;height:8px;border:solid #a9afb8;border-width:2px 0}
+.dr .g{z-index:2;box-shadow:0 6px 16px #1b2a4433}`,({$$,drag,auto,wait})=>{let o=$$('.dr div');const Y=i=>i*32,lay=(x)=>o.forEach((e,i)=>{if(e!==x)e.style.transform=`translateY(${Y(i)}px)`});lay();const mv=(e,y)=>{const k=Math.max(0,Math.min(2,Math.round(y/32)));if(o.indexOf(e)!==k){o=o.filter(z=>z!==e);o.splice(k,0,e);lay(e)}};o.forEach(e=>{let s=0;e.addEventListener('pointerdown',()=>{s=Y(o.indexOf(e));e.classList.add('g');e.style.transitionDuration='0s'});drag(e,(dx,dy)=>{e.style.transform=`translateY(${s+dy}px) scale(1.04)`;mv(e,s+dy)},()=>{e.classList.remove('g');e.style.transitionDuration='';lay()})});auto(2000,async()=>{const e=o[0];e.classList.add('g');e.style.transform='translateY(64px) scale(1.04)';await wait(150);mv(e,32);await wait(150);mv(e,64);await wait(300);e.classList.remove('g');lay()})});
+A('scroll','핀치 줌','Pinch zoom','제스처','두 손가락을 벌리고 오므려 크기를 바꿔요.','지도, 사진, 상품 확대',
+`<div class="pc"><i></i><b></b><b></b></div>`,`.pc{width:136px;height:92px;border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center;background:#dfe9f7}.pc>i{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#8fbaff,#2b7fff);transform:scale(calc(.8 + var(--p,0)*1.100))}
+.pc b{position:absolute;left:58px;top:36px;width:20px;height:20px;border-radius:50%;background:#2f333899;transform:translate(calc(10px + var(--p,0)*34px),calc(-6px - var(--p,0)*22px))}.pc b+b{transform:translate(calc(-10px - var(--p,0)*34px),calc(6px + var(--p,0)*22px))}`,({prog})=>prog(3200));
+A('scroll','러버밴드','Rubber band','드래그','끝까지 당기면 고무줄처럼 늘어났다가 돌아와요.','목록의 처음과 끝, 서랍 메뉴',
+`<div class="phone"><div class="rb">${R(4,()=>'<i></i>')}</div></div>`,`.rb{padding:8px;display:grid;gap:7px;height:100%;align-content:start}.rb i{height:28px;border-radius:7px;background:#8fbaff}`,({$,drag,auto,an})=>{const l=$('.rb'),g=y=>({gap:7+Math.abs(y)/3+'px',transform:`translateY(${y*.7}px)`}),back=y=>an(l,[g(y),g(-5),g(2),g(0)],520,{fill:'none'});let y=0;drag(l,(dx,dy)=>{y=Math.sign(dy)*30*(1-1/(Math.abs(dy)/40+1));Object.assign(l.style,g(y))},()=>{Object.assign(l.style,g(0));back(y)});auto(2200,()=>an(l,[g(0),{...g(22),offset:.45},{...g(-5),offset:.68},{...g(2),offset:.84},g(0)],1200,{fill:'none'}))});
+A('scroll','전후 비교 슬라이더','Before / after slider','드래그','손잡이를 움직여 두 이미지를 겹쳐 비교해요.','인테리어, 보정 사진, 시술 전후',
+`<div class="ba"><i></i><b></b></div>`,`.ba{width:140px;height:92px;border-radius:12px;overflow:hidden;position:relative;--x:50%;background:radial-gradient(circle at 76% 26%,#ddd 9px,transparent 10px),linear-gradient(152deg,transparent 58%,#777 59%),linear-gradient(208deg,transparent 52%,#999 53%),#c9c9c9}
+.ba i{position:absolute;inset:0;background:radial-gradient(circle at 76% 26%,#ffd65c 9px,transparent 10px),linear-gradient(152deg,transparent 58%,#2f7d5b 59%),linear-gradient(208deg,transparent 52%,#4ca377 53%),linear-gradient(#8fc7ff,#dff0ff);clip-path:inset(0 calc(100% - var(--x)) 0 0)}.ba b{position:absolute;left:var(--x);top:0;bottom:0;width:3px;margin-left:-1.500px;background:#fff}.ba b::after{content:"";position:absolute;left:-9px;top:36px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0004}`,({$,track})=>track(x=>$('.ba').style.setProperty('--x',Math.max(0,Math.min(100,(x-20)/1.4))+'%')));
+A('scroll','스크롤 안내','Scroll cue','자동','마우스나 화살표가 움직여 아래에 내용이 더 있다고 알려요.','첫 화면을 꽉 채운 메인 페이지',
+`<div class="sq2"><i></i>${S('M6 9l6 6 6-6',20,'stroke-width="3"')}</div>`,`.sq2{display:grid;justify-items:center;gap:6px}.sq2 i{width:28px;height:44px;border:3px solid var(--k);border-radius:16px;position:relative}.sq2 i::after{content:"";position:absolute;left:9px;top:7px;width:4px;height:9px;border-radius:4px;background:var(--b);animation:sq2 1.500s infinite}.sq2 svg{animation:sq3 1.500s infinite}
+@keyframes sq2{0%{opacity:0}30%{opacity:1}100%{transform:translateY(15px);opacity:0}}@keyframes sq3{50%{transform:translateY(5px)}}`);
+A('scroll','글자 채우기 스크롤','Scroll text fill','스크롤','스크롤한 만큼 문장의 글자가 진하게 채워져요.','브랜드 메시지, 회사 철학',
+`<p class="tf">${[...'작은 움직임이 좋은 경험을 만듭니다'].map(c=>c==' '?' ':`<span>${c}</span>`).join('')}</p>`,`.tf{width:132px;font-size:19px;line-height:1.400;font-weight:800;word-break:keep-all}.tf span{color:#c5cad2;transition:color .2s}.tf .a{color:var(--k)}`,({$$,prog})=>{const b=$$('.tf span');prog(5000,p=>b.forEach((e,i)=>e.classList.toggle('a',i<p*b.length)))});
+
+/* ═════════ 호버·커서 ═════════ */
+A('hover','카드 떠오르기','Card lift','호버','카드가 살짝 올라오고 그림자가 짙어져 누를 수 있음을 알려요.','상품 카드, 블로그 목록',
+`<div class="card cu"><i></i>${LN(80,55)}</div>`,`.cu{width:86px;padding:8px;display:grid;gap:6px;transition:.3s var(--eo)}.cu>i:first-child{height:42px;border-radius:6px;background:#8fbaff}.on .cu{transform:translateY(-8px);box-shadow:0 14px 24px #1b2a4433}`,({hover})=>hover());
+A('hover','이미지 확대','Image zoom','호버','틀은 그대로 두고 안쪽 사진만 천천히 커져요.','쇼핑몰, 포트폴리오, 매거진',
+`<div class="iz"><i></i></div>`,`.iz{width:120px;height:84px;border-radius:12px;overflow:hidden}.iz i{height:100%;transition:transform .7s var(--eo);background:radial-gradient(circle at 70% 30%,#ffd65c 10px,transparent 11px),linear-gradient(152deg,transparent 58%,#2f7d5b 59%),linear-gradient(208deg,transparent 52%,#4ca377 53%),linear-gradient(#8fc7ff,#dff0ff)}.on .iz i{transform:scale(1.350)}`,({hover})=>hover());
+A('hover','오버레이 등장','Overlay reveal','호버','사진 위로 어두운 막과 설명이 올라와요.','작업물 목록, 팀 소개',
+`<div class="ov"><span><b>프로젝트 A</b>자세히 보기</span></div>`,`.ov{width:120px;height:86px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#8fbaff,#2b7fff);position:relative}.ov span{position:absolute;inset:0;background:#151a22c4;color:#fff;padding:0 12px 12px;display:flex;flex-direction:column;justify-content:flex-end;font-weight:500;font-size:11px;opacity:0;transform:translateY(24px);transition:.35s var(--eo)}.ov b{font-size:13px}.on .ov span{opacity:1;transform:none}`,({hover})=>hover());
+A('hover','3D 기울기','3D tilt','호버','커서 방향으로 카드가 기울어 입체감을 줘요.','신용카드, 게임 카드, 제품 소개',
+`<div class="tl"><b>VIP</b></div>`,`.cv{perspective:420px}.tl{width:112px;height:70px;border-radius:12px;padding:11px 13px;color:#fff;font-size:15px;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),#ffffff80,transparent 55%),linear-gradient(135deg,#2b7fff,#1648a8);box-shadow:0 10px 20px #1b2a4438}`,({$,track})=>{const e=$('.tl');track((x,y)=>{e.style.transform=`rotateY(${(x-90)/3}deg) rotateX(${(58-y)/2.4}deg)`;e.style.setProperty('--gx',(x-34)/1.12+'%');e.style.setProperty('--gy',(y-23)/.7+'%')})});
+A('hover','자석 버튼','Magnetic button','호버','커서가 가까워지면 버튼이 끌려오듯 따라와요.','포트폴리오의 연락하기 버튼',
+`<button class="mg"><span>문의</span></button>`,`.cv .mg{width:62px;height:62px;border-radius:50%;background:#2f3338;color:#fff}.mg span{display:block}`,({$,track})=>{const b=$('.mg'),s=$('span');track((x,y)=>{const dx=x-90,dy=y-58,k=Math.hypot(dx,dy)<58?.42:.12;b.style.transform=`translate(${dx*k}px,${dy*k}px)`;s.style.transform=`translate(${dx*k*.4}px,${dy*k*.4}px)`})});
+A('hover','스포트라이트','Cursor spotlight','호버','커서 주변만 조명처럼 밝아져요.','어두운 배경의 기능 카드, 가격표',
+`<div class="sl2"><b>Spotlight</b></div>`,`.sl2{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle 52px at var(--x) var(--y),#4d86e8,transparent),#1b2029;color:#fff;font-size:20px;font-weight:800}`,({$,track})=>track((x,y)=>{const s=$('.sl2').style;s.setProperty('--x',x+'px');s.setProperty('--y',y+'px')}));
+A('hover','커스텀 커서','Custom cursor','호버','커서가 원으로 바뀌어 따라다니고 대상 위에서 커져요.','디자인 스튜디오, 전시, 브랜드 사이트',
+`<i class="ku1">VIEW</i><i class="ku2"></i><i class="ku3"></i>`,`.ku1{width:70px;height:46px;border-radius:10px;background:#cfe2ff;display:grid;place-items:center;color:#1558c4}.ku2,.ku3{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none}.ku2{width:8px;height:8px;margin:-4px;background:var(--b)}.ku3{width:30px;height:30px;margin:-15px;border:2px solid var(--b)}`,({$,track})=>{let s=1,a=90,b=58;const c=$('.ku3'),d=$('.ku2');track((x,y,tx,ty)=>{const h=Math.abs(tx-90)<35&&Math.abs(ty-58)<23;s+=((h?1.7:1)-s)*.15;a+=(tx-a)*.1;b+=(ty-b)*.1;d.style.transform=`translate(${tx}px,${ty}px)`;c.style.transform=`translate(${a}px,${b}px) scale(${s})`})});
+A('hover','커서 잔상','Cursor trail','호버','커서가 지나간 자리에 점이 꼬리처럼 따라와요.','이벤트 페이지, 개성 있는 포트폴리오',
+R(9,i=>`<i class="ct" style="--i:${i}"></i>`),`.ct{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--b);opacity:calc(1 - var(--i)*.1)}`,({$$,track})=>{const b=$$('.ct').map(e=>({e,x:90,y:58}));track((x,y,tx,ty)=>{let px=tx,py=ty;b.forEach((o,i)=>{o.x+=(px-o.x)*.38;o.y+=(py-o.y)*.38;o.e.style.transform=`translate(${o.x}px,${o.y}px) scale(${1-i*.09})`;px=o.x;py=o.y})})});
+A('hover','채워지는 버튼','Fill hover','호버','색이 한쪽에서 밀려 들어와 버튼을 채워요.','테두리만 있는 보조 버튼',
+`<button class="fi">더 알아보기</button>`,`.cv .fi{border:2px solid #1767e0;border-radius:10px;padding:11px 20px;color:#1767e0;background:linear-gradient(#1767e0,#1767e0) 0/0 100% no-repeat;transition:.4s var(--eo)}.cv.on .fi{background-size:100% 100%;color:#fff}`,({hover})=>hover());
+A('hover','빛 스침','Shine sweep','호버','빛줄기가 버튼 위를 비스듬히 지나가요.','구매, 신청처럼 강조할 버튼',
+`<button class="btn sf">지금 시작하기</button>`,`.cv .sf{position:relative;overflow:hidden;padding:13px 22px}.sf::after{content:"";position:absolute;top:-10px;bottom:-10px;left:-40px;width:24px;background:#ffffff8c;transform:rotate(20deg)}.on .sf::after{left:calc(100% + 30px);transition:left .7s ease}`,({hover})=>hover(1300));
+A('hover','화살표 밀림','Arrow nudge','호버','화살표가 살짝 앞으로 움직여 이동을 암시해요.','자세히 보기, 다음 링크',
+`<div class="ar">자세히 보기 ${S(ARROW,18,'stroke-width="2.600"')}</div>`,`.ar{display:flex;gap:7px;align-items:center;font-size:15px;color:#1767e0}.ar svg{transition:.3s var(--sp)}.on .ar svg{transform:translateX(9px)}`,({hover})=>hover(1100));
+A('hover','밑줄 긋기','Underline draw','호버','글자 아래로 선이 그려져요.','메뉴 링크, 본문 링크',
+`<span class="ul">회사 소개</span>`,`.ul{font-size:19px;padding-bottom:5px;background:linear-gradient(var(--b),var(--b)) 100% 100%/0 3px no-repeat;transition:background-size .4s var(--eo)}.on .ul{background-size:100% 3px;background-position:0 100%}`,({hover})=>hover(1300));
+A('hover','글자 굴림','Text roll','호버','글자가 위로 올라가고 같은 글자가 아래에서 올라와요.','메뉴, 스튜디오 사이트 버튼',
+`<div class="tr">${[...'MENU'].map((c,i)=>`<b style="--i:${i}"><span>${c}</span><span>${c}</span></b>`).join('')}</div>`,`.tr{display:flex;height:32px;overflow:hidden;font-size:26px;line-height:32px;font-weight:800}.tr b{transition:transform .4s var(--eo);transition-delay:calc(var(--i)*40ms)}.tr span{display:block}.tr span+span{color:var(--b)}.on .tr b{transform:translateY(-32px)}`,({hover})=>hover(1400));
+A('hover','주변 흐리기','Focus dim','호버','가리킨 항목만 또렷하고 나머지는 흐려져요.','서비스 목록, 메뉴, 갤러리',
+`<div class="fm">${R(6,()=>'<i></i>')}</div>`,`.fm{display:grid;grid-template-columns:repeat(3,38px);gap:8px}.fm i{height:38px;border-radius:9px;background:var(--b);transition:.3s}.fm.h i{opacity:.3;filter:blur(2px)}.fm.h .a{opacity:1;filter:none;transform:scale(1.100)}`,({$,$$,track})=>{const b=$$('.fm i');$('.fm').classList.add('h');track((x,y)=>{const k=Math.max(0,Math.min(2,Math.floor((x-25)/46)))+(y>58?3:0);b.forEach((e,i)=>e.classList.toggle('a',i==k))})});
+A('hover','펼쳐지는 패널','Expanding panels','호버','가리킨 칸이 넓어지고 다른 칸은 좁아져요.','서비스 분류, 지점 소개',
+`<div class="xp"><i></i><i></i><i></i><i></i></div>`,`.xp{width:146px;height:86px;display:flex;gap:5px}.xp i{flex:1;border-radius:9px;background:#5b9bff;transition:flex .5s var(--eo)}.xp i:nth-child(2){background:#ffb43a}.xp i:nth-child(3){background:#4cc583}.xp i:nth-child(4){background:#ff7a5c}.xp .a{flex:4}`,({$$,auto})=>{const b=$$('.xp i');let n=0;const go=i=>{n=i;b.forEach((e,k)=>e.classList.toggle('a',k==i))};b.forEach((e,i)=>e.onpointerenter=()=>go(i));go(0);auto(1100,()=>go((n+1)%4))});
+A('hover','회전하는 테두리','Animated border','자동','빛나는 선이 테두리를 따라 돌아요.','추천 요금제, AI 기능 강조',
+`<div class="gb"><b>추천</b></div>`,`.gb{width:106px;height:64px;border-radius:14px;overflow:hidden;position:relative;display:grid;place-items:center;background:#dfe2e7}.gb::before{content:"";position:absolute;width:150px;height:150px;background:conic-gradient(transparent 55%,#2b7fff 85%,#8ad0ff);animation:gb 2.400s linear infinite}.gb b{position:absolute;inset:3px;border-radius:11px;background:#fff;display:grid;place-items:center;font-size:15px}@keyframes gb{to{transform:rotate(1turn)}}`);
+
+/* ═════════ 글자 ═════════ */
+A('text','타자기','Typewriter','자동','글자가 하나씩 찍히고 커서가 깜빡여요.','메인 문구, 개발자 포트폴리오',
+`<div class="ty"><span></span><i></i></div>`,`.ty{display:flex;align-items:center;font-size:20px;font-weight:800;height:28px}.ty i{width:2.500px;height:23px;background:var(--b);margin-left:3px;animation:ty 1s steps(1) infinite}@keyframes ty{50%{opacity:0}}`,({$,tick})=>{const w=['안녕하세요','반갑습니다'];let k=0,n=0,d=1,h=0;tick(110,()=>{if(h>0)return h--;n+=d;$('.ty span').textContent=w[k].slice(0,n);if(n>=w[k].length&&d>0){d=-1;h=10}else if(n<=0){d=1;k^=1;h=2}})});
+A('text','글자별 등장','Split text','클릭','글자를 나눠 시간차로 하나씩 띄워요.','메인 제목, 섹션 제목',
+`<div class="sp2">${[...'MOTION'].map((c,i)=>`<b style="--i:${i}">${c}</b>`).join('')}</div>`,`.sp2{display:flex;font-size:29px;font-weight:900}.sp2 b{display:block}.sp2.go b{animation:sp2 .6s var(--sp) both;animation-delay:calc(var(--i)*70ms)}@keyframes sp2{from{opacity:0;transform:translateY(26px) rotate(12deg)}}`,({$,play,re})=>play(2300,()=>re($('.sp2'),'go')));
+A('text','마스크 리빌','Masked line reveal','클릭','보이지 않는 선 아래에서 문장이 한 줄씩 올라와요.','고급스러운 메인 제목, 브랜드 소개',
+`<div class="mr"><i><b>움직임에도</b></i><i><b>이름이 있다</b></i></div>`,`.mr{font-size:22px;font-weight:800;line-height:1.350}.mr i{overflow:hidden}.mr b{display:block}.mr.go b{animation:mr .9s cubic-bezier(.16,1,.3,1) both}.mr.go i+i b{animation-delay:.16s}@keyframes mr{from{transform:translateY(105%)}}`,({$,play,re})=>play(2400,()=>re($('.mr'),'go')));
+A('text','블러 인','Blur in','클릭','흐릿하던 글자가 또렷해지며 나타나요.','감성적인 소개 문구, AI 서비스',
+`<b class="bi">또렷하게</b>`,`.bi{font-size:27px;font-weight:800}.bi.go{animation:bi 1.200s ease-out both}@keyframes bi{from{opacity:0;filter:blur(14px);letter-spacing:.25em}}`,({$,play,re})=>play(2400,()=>re($('.bi'),'go')));
+A('text','단어 바꾸기','Word rotator','자동','문장 일부 단어만 차례로 굴러 바뀌어요.','여러 장점을 한 문장에 담을 때',
+`<div class="wr">더 <span><b>빠르게</b><b>쉽게</b><b>즐겁게</b><b>빠르게</b></span></div>`,`.wr{display:flex;gap:7px;font-size:22px;font-weight:800;height:32px;line-height:32px;overflow:hidden}.wr span{color:#1f70ee;animation:wr 4.800s var(--eo) infinite}.wr b{display:block;width:70px}@keyframes wr{0%,24%{transform:none}33%,57%{transform:translateY(-32px)}66%,90%{transform:translateY(-64px)}100%{transform:translateY(-96px)}}`);
+A('text','스크램블','Text scramble','클릭','뒤섞인 글자가 풀리며 원래 단어로 맞춰져요.','기술·보안 서비스, 게임',
+`<b class="sr2">DECODE</b>`,`.sr2{font:800 25px Consolas,monospace;letter-spacing:.06em}`,({$,play,wait})=>play(2600,async()=>{const w='DECODE',c='#%&@X70$ZK?';for(let f=0;f<=24;f++){$('.sr2').textContent=[...w].map((x,i)=>f>i*3+6?x:c[Math.random()*c.length|0]).join('');await wait(45)}}));
+A('text','물결 글자','Wave text','자동','글자들이 물결치듯 차례로 오르내려요.','로딩 문구, 이벤트, 어린이 서비스',
+`<div class="wt">${[...'신나는모션'].map((c,i)=>`<b style="animation-delay:${i*.1}s">${c}</b>`).join('')}</div>`,`.wt{display:flex;font-size:25px;font-weight:800}.wt b{animation:wt 1.500s ease-in-out infinite}@keyframes wt{0%,50%,100%{transform:none}25%{transform:translateY(-13px);color:var(--b)}}`);
+A('text','흐르는 그라디언트','Gradient text','자동','글자 속 색이 천천히 흘러가요.','AI·기술 서비스의 강조 단어',
+`<b class="gt">Gradient</b>`,`.gt{font-size:32px;font-weight:900;background:linear-gradient(90deg,#2b7fff,#b14dff,#ff4d2e,#2b7fff) 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gt 4s linear infinite}@keyframes gt{to{background-position:-300% 0}}`);
+A('text','형광펜 강조','Highlight marker','클릭','형광펜으로 긋듯 중요한 말에 색이 칠해져요.','본문 핵심 문장, 후기, 장점',
+`<b class="hm">오늘만 무료</b>`,`.hm{font-size:23px;font-weight:800;padding:0 5px;background:linear-gradient(#ffe066,#ffe066) 0 85%/0 48% no-repeat;transition:background-size .7s var(--eo)}.on .hm{background-size:100% 48%}`,({toggle})=>toggle(1500));
+A('text','글리치','Glitch','자동','화면이 깨진 듯 글자가 어긋나고 색이 분리돼요.','게임, 공연, 404 페이지',
+`<b class="gl" data-t="ERROR">ERROR</b>`,`.gl{font-size:31px;font-weight:900;position:relative}.gl::before,.gl::after{content:attr(data-t);position:absolute;inset:0;mix-blend-mode:multiply}.gl::before{color:#00b8ff;animation:gl 2s steps(1) infinite}.gl::after{color:#ff2e63;animation:gl 2s steps(1) infinite reverse}
+@keyframes gl{0%,58%,100%{transform:none;clip-path:inset(0)}62%{transform:translate(-5px,2px);clip-path:inset(10% 0 55%)}68%{transform:translate(5px,-2px);clip-path:inset(55% 0 8%)}74%{transform:translate(-3px);clip-path:inset(30% 0 30%)}80%{transform:translate(4px,2px)}86%{transform:none}}`);
+A('text','굵기 변화','Variable font weight','자동','글꼴 굵기가 부드럽게 변하며 숨 쉬는 듯해요. 가변 글꼴이 필요해요.','브랜드 제목, 메뉴 강조',
+`<div class="vf">${[...'WEIGHT'].map((c,i)=>`<b style="animation-delay:${i*-.2}s">${c}</b>`).join('')}</div>`,`.vf{display:flex;font-size:29px}.vf b{animation:vf 1.300s ease-in-out infinite alternate}@keyframes vf{from{font-weight:100}to{font-weight:900}}`);
+A('text','스트리밍 텍스트','Streaming text','자동','답변이 만들어지는 대로 단어가 이어서 나타나요.','AI 챗봇, 자동 요약, 번역',
+`<p class="card sz"></p>`,`.sz{width:148px;height:80px;padding:11px;font-weight:500}.sz span{animation:sz .5s both}@keyframes sz{from{opacity:0;filter:blur(3px)}}`,({$,tick})=>{const w='좋은 모션은 눈에 띄지 않게 다음에 할 일을 알려 줍니다. 짧고 분명하게 써 보세요.'.split(' ');let n=0;tick(190,()=>{const p=$('.sz');if(n==0)p.textContent='';if(n<w.length){const s=document.createElement('span');s.textContent=w[n]+' ';p.append(s)}n=(n+1)%(w.length+9)})});
+A('text','회전 배지','Rotating text badge','자동','원을 따라 놓인 글자가 천천히 돌아요.','스크롤 안내, 인증 마크, 이벤트 스티커',
+`<svg class="rt" width="96" height="96" viewBox="0 0 96 96"><path id="rtp" fill="none" d="M48 48m-34 0a34 34 0 1 1 68 0a34 34 0 1 1-68 0"/><g><text><textPath href="#rtp" textLength="208">SCROLL DOWN • SCROLL DOWN • </textPath></text></g></svg><b class="rta">${S('M12 5v14M6 13l6 6 6-6',26,'stroke-width="3"')}</b>`,`.rt,.rta{grid-area:1/1}.rt g{transform-origin:48px 48px;animation:rt 9s linear infinite}.rt text{font-size:12px;font-weight:800;fill:var(--k)}.rta{color:var(--b)}@keyframes rt{to{transform:rotate(1turn)}}`);
+
+/* ═════════ 숫자·차트 ═════════ */
+A('data','숫자 롤링','Rolling number','클릭','자릿수마다 숫자가 굴러 새 값으로 바뀌어요.','실시간 가격, 잔액, 방문자 수',
+`<div class="nr">${R(4,i=>`${i==1?'<em>,</em>':''}<b>${R(10,k=>`<i>${k}</i>`)}</b>`)}</div>`,`.nr{display:flex;height:40px;line-height:40px;overflow:hidden;font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}.nr em{font-style:normal}.nr b{transition:transform .8s var(--eo)}.nr i{height:40px}`,({$$,play})=>{const b=$$('.nr b');const go=v=>[...String(v)].forEach((d,i)=>{b[i].style.transform=`translateY(${-40*d}px)`;b[i].style.transitionDelay=i*60+'ms'});go(1128);play(1700,()=>go(1000+Math.random()*8999|0))});
+A('data','카운트 업','Count up','클릭','0부터 목표 숫자까지 빠르게 올라가요.','누적 고객 수, 성과, 매출 소개',
+`<div class="ku"><b>0</b><span>명이 쓰고 있어요</span></div>`,`.ku{text-align:center}.ku b{display:block;font-size:31px;line-height:1.200;font-weight:800;color:#1f70ee;font-variant-numeric:tabular-nums}`,({$,play})=>play(2700,()=>new Promise(r=>{const s=performance.now(),f=n=>{const p=Math.min(1,(n-s)/1400);$('b').textContent=Math.round(25800*(1-(1-p)**4)).toLocaleString();p<1?requestAnimationFrame(f):r()};requestAnimationFrame(f)})));
+A('data','플립 시계','Flip clock','자동','숫자판이 반으로 접히며 넘어가요.','오픈 예정 시간, 할인 마감',
+`<div class="fk"><i class="t"><b>9</b></i><i class="d"><b>9</b></i><i class="t a"><b>9</b></i><i class="d a"><b>9</b></i></div>`,`.fk{width:62px;height:80px;position:relative;perspective:260px;font-size:54px;font-weight:800;color:#fff;text-align:center;line-height:80px}.fk i{position:absolute;left:0;right:0;height:39.500px;overflow:hidden;background:#33373d;backface-visibility:hidden}.fk b{display:block;height:80px}
+.fk .t{top:0;border-radius:10px 10px 0 0;transform-origin:bottom}.fk .d{bottom:0;border-radius:0 0 10px 10px;transform-origin:top;background:#2a2e33}.fk .d b{margin-top:-40.500px}`,({$$,play,an})=>{const[t,d,ft,fd]=$$('.fk i');let n=9;const s=(e,v)=>e.firstChild.textContent=v;fd.style.transform='rotateX(90deg)';play(1200,async()=>{const o=n;n=(n+9)%10;s(ft,o);s(fd,n);s(d,o);an(ft,[{transform:'none'},{transform:'rotateX(-90deg)'}],260,{easing:'ease-in'});s(t,n);await an(fd,[{transform:'rotateX(90deg)'},{transform:'none'}],260,{delay:260,easing:'ease-out'}).finished;s(d,n)})});
+A('data','막대 차트','Bar chart grow','클릭','막대가 바닥에서 자라나며 크기 차이를 보여 줘요.','매출, 설문 결과, 통계',
+`<div class="bg">${[45,72,58,90,66].map((h,i)=>`<i style="height:${h}%;--i:${i}"></i>`).join('')}</div>`,`.bg{width:118px;height:80px;display:flex;gap:8px;align-items:flex-end;border-bottom:2px solid #c5cad2}.bg i{flex:1;background:#8fbaff;border-radius:5px 5px 0 0;transform-origin:bottom}.bg i:nth-child(4){background:var(--b)}.bg.go i{animation:bg .8s var(--eo) both;animation-delay:calc(var(--i)*80ms)}@keyframes bg{from{transform:scaleY(0)}}`,({$,play,re})=>play(2400,()=>re($('.bg'),'go')));
+A('data','선 차트 그리기','Line chart draw','클릭','선이 왼쪽부터 그려지며 흐름을 보여 줘요.','주가, 방문 추이, 성장 그래프',
+`<svg class="lc" width="136" height="80" viewBox="0 0 136 80"><path class="f" d="M4 62L30 44 56 54 82 26 108 36 132 10V78H4z"/><path class="l" pathLength="1" d="M4 62L30 44 56 54 82 26 108 36 132 10"/><circle cx="132" cy="10" r="4.500"/></svg>`,`.lc{overflow:visible}.lc .f{fill:#2b7fff22}.lc .l{fill:none;stroke:var(--b);stroke-width:3.500;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1 2}.lc circle{fill:var(--b);transform-origin:132px 10px}.lc.go .l{animation:lc 1.300s ease-in-out both}.lc.go .f{animation:lcf .6s 1s both}.lc.go circle{animation:lcc .4s 1.200s var(--sp) both}@keyframes lc{from{stroke-dashoffset:1.100}to{stroke-dashoffset:0}}@keyframes lcf{from{opacity:0}}@keyframes lcc{from{transform:scale(0)}}`,({$,play,re})=>play(2800,()=>re($('.lc'),'go')));
+A('data','도넛 차트','Donut chart','클릭','조각이 시계 방향으로 펼쳐지며 비율을 보여 줘요.','예산, 구성 비율, 투표 결과',
+`<i class="dn"></i>`,`@property --dn{syntax:"<percentage>";inherits:false;initial-value:100%}
+.dn{--dn:100%;width:82px;height:82px;border-radius:50%;background:conic-gradient(#2b7fff 0 48%,#ffb43a 0 78%,#4cc583 0);-webkit-mask:conic-gradient(#000 var(--dn),transparent 0),radial-gradient(transparent 24px,#000 25px);mask:conic-gradient(#000 var(--dn),transparent 0),radial-gradient(transparent 24px,#000 25px);-webkit-mask-composite:source-in;mask-composite:intersect}.dn.go{animation:dn 1.200s var(--eo) both}@keyframes dn{from{--dn:0%}}`,({$,play,re})=>play(2500,()=>re($('.dn'),'go')));
+A('data','게이지','Gauge','자동','바늘이 움직여 지금 수준을 계기판처럼 보여 줘요.','신용 점수, 속도 측정, 만족도',
+`<div class="gg"><svg width="112" height="64" viewBox="0 0 112 64"><path d="M10 58a46 46 0 0 1 92 0"/><path class="v" pathLength="100" d="M10 58a46 46 0 0 1 92 0"/></svg><i></i><b></b></div>`,`.gg{position:relative}.gg path{fill:none;stroke:var(--l);stroke-width:11;stroke-linecap:round}.gg .v{stroke:var(--b);stroke-dasharray:calc(var(--p,0)*100) 200}.gg i{position:absolute;left:54px;bottom:6px;width:4px;height:34px;border-radius:4px;background:var(--k);transform-origin:bottom;transform:rotate(calc(-90deg + var(--p,0)*180deg))}.gg b{position:absolute;left:50px;bottom:0;width:12px;height:12px;border-radius:50%;background:var(--k)}`,({prog})=>prog(4200));
+A('data','실시간 변동','Value flash','자동','값이 오르내리면 배경색이 잠깐 번쩍여 변화를 알려요.','주식, 환율, 경매, 재고',
+`<div class="card vt">${['A사','B사','C사'].map(x=>`<div><span>${x}</span><b>100.0</b></div>`).join('')}</div>`,`.vt{width:132px;padding:6px}.vt div{display:flex;justify-content:space-between;padding:6px 9px;border-radius:6px;font-variant-numeric:tabular-nums}`,({$$,tick,an})=>{const v=[82.4,130.2,56.8],r=$$('.vt div');r.forEach((e,i)=>e.lastChild.textContent=v[i].toFixed(1));tick(700,()=>{const i=Math.random()*3|0,d=Math.random()*4-2,u=d>0;v[i]+=d;const b=r[i].lastChild;b.textContent=(u?'▲ ':'▼ ')+v[i].toFixed(1);b.style.color=u?'#d0341a':'#1558c4';an(r[i],[{background:u?'#ffc9be':'#bcd6ff'},{background:'transparent'}],800,{easing:'ease-out'})})});
+
+/* ═════════ 배경·장식 ═════════ */
+A('deco','오로라 배경','Aurora gradient','자동','여러 색이 흐릿하게 섞이며 천천히 흘러요.','기술·AI 서비스 메인 배경',
+`<div class="au"><i></i><i></i><i></i></div>`,`.au{position:absolute;inset:0;background:#eaf2ff;overflow:hidden}.au i{position:absolute;width:110px;height:110px;border-radius:50%;filter:blur(22px);animation:au 5s ease-in-out infinite alternate}.au i:nth-child(1){background:#5b9bff;left:-10px;top:-30px}.au i:nth-child(2){background:#ffb0a0;left:90px;top:20px;animation-duration:6.500s;animation-direction:alternate-reverse}.au i:nth-child(3){background:#9be7c4;left:30px;top:40px;animation-duration:7.500s}@keyframes au{to{transform:translate(48px,26px) scale(1.250)}}`);
+A('deco','물결','Wave','자동','곡선이 파도처럼 옆으로 흘러가요.','섹션 경계, 여행·음료 브랜드',
+`<div class="wv"><i></i><i></i></div>`,`.wv{position:absolute;inset:0;background:#e6f1ff}.wv i{position:absolute;left:0;bottom:0;width:360px;height:66px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 66' preserveAspectRatio='none'%3E%3Cpath fill='%232b7fff' d='M0 18Q45-8 90 18T180 18V66H0z'/%3E%3C/svg%3E") 0/180px 66px;animation:wv 3.500s linear infinite}.wv i:first-child{opacity:.4;bottom:9px;animation-duration:5.500s;animation-direction:reverse}@keyframes wv{to{transform:translateX(-180px)}}`);
+A('deco','블롭','Blob','자동','물방울 같은 모양이 말랑하게 계속 변해요.','일러스트 배경, 사진 틀',
+`<i class="bo"></i>`,`.bo{width:86px;height:86px;background:linear-gradient(135deg,#8fbaff,#2b7fff);animation:bo 6s ease-in-out infinite}@keyframes bo{0%,100%{border-radius:62% 38% 45% 55%/55% 48% 52% 45%}33%{border-radius:40% 60% 62% 38%/45% 62% 38% 55%;transform:rotate(60deg)}66%{border-radius:55% 45% 35% 65%/62% 38% 62% 38%;transform:rotate(120deg) scale(1.060)}}`);
+A('deco','파티클','Particle network','자동','작은 점들이 떠다니며 가까워지면 선으로 이어져요.','보안·데이터·연결을 뜻하는 배경',
+`<canvas class="pa" width="360" height="232"></canvas>`,`.pa{width:180px;height:116px;background:#1b2029}`,({$,frame})=>{const c=$('.pa').getContext('2d'),p=Array.from({length:26},()=>({x:Math.random()*360,y:Math.random()*232,a:Math.random()-.5,b:Math.random()-.5}));frame(()=>{c.clearRect(0,0,360,232);p.forEach((o,i)=>{o.x=(o.x+o.a+360)%360;o.y=(o.y+o.b+232)%232;c.fillStyle='#8fbaff';c.beginPath();c.arc(o.x,o.y,4,0,7);c.fill();for(let j=i+1;j<p.length;j++){const d=Math.hypot(o.x-p[j].x,o.y-p[j].y);if(d<80){c.strokeStyle=`rgba(143,186,255,${1-d/80})`;c.lineWidth=1.5;c.beginPath();c.moveTo(o.x,o.y);c.lineTo(p[j].x,p[j].y);c.stroke()}}})})});
+A('deco','눈 내리기','Falling snow','자동','작은 입자가 위에서 흩날리며 떨어져요.','겨울 이벤트, 벚꽃·낙엽 계절 페이지',
+`<div class="sw3">${R(20,i=>`<i style="left:${(i*37)%100}%;--s:${3+i%4}px;animation-delay:${-(i*.73)%5}s;animation-duration:${3.5+i%3}s"></i>`)}</div>`,`.sw3{position:absolute;inset:0;background:linear-gradient(#24407a,#7ea4e0)}.sw3 i{position:absolute;top:-8px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;animation:sw3 5s linear infinite}@keyframes sw3{50%{transform:translate(12px,64px)}100%{transform:translate(-4px,130px)}}`);
+A('deco','둥둥 떠 있기','Floating','자동','요소가 위아래로 천천히 떠다녀 가벼운 느낌을 줘요.','제품 이미지, 일러스트, 3D 아이콘',
+`<div class="ft"><i></i><i></i><i></i></div>`,`.ft{display:flex;gap:14px}.ft i{width:34px;height:34px;border-radius:10px;background:#5b9bff;box-shadow:0 10px 14px #1b2a4422;animation:ft 1.800s ease-in-out infinite alternate}.ft i:nth-child(2){background:#ffb43a;border-radius:50%;animation-delay:-.7s}.ft i:nth-child(3){background:#4cc583;animation-delay:-1.300s}@keyframes ft{from{transform:translateY(9px) rotate(-5deg)}to{transform:translateY(-9px) rotate(5deg)}}`);
+A('deco','선 그리기','SVG line drawing','자동','그림의 선이 펜으로 그리듯 이어져요.','로고 등장, 서명, 아이콘 소개',
+`<svg class="ld" width="112" height="86" viewBox="0 0 112 86"><path pathLength="1" d="M8 78V40L56 8l48 32v38H70V54H42v24z"/></svg>`,`.ld path{fill:none;stroke:var(--b);stroke-width:4.500;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1 1.200;animation:ld 3.600s ease-in-out infinite}@keyframes ld{0%{stroke-dashoffset:1.100}55%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-1.100}}`);
+A('deco','경로 따라 이동','Motion path','자동','요소가 정해진 곡선을 따라 움직여요.','배송 과정, 여행 경로, 비행기 연출',
+`<svg class="mt" width="180" height="116"><path d="M14 90C50 0 80 110 110 60S150 20 168 28"/></svg><i class="mt2">${S('M3 11l18-8-8 18-2-8z',22,'fill="#2b7fff" color="#2b7fff"')}</i>`,`.mt{position:absolute;left:0;top:0}.mt path{fill:none;stroke:#b9c0ca;stroke-width:2.500;stroke-dasharray:5 6}.mt2{position:absolute;left:0;top:0;offset-path:path("M14 90C50 0 80 110 110 60S150 20 168 28");offset-rotate:auto 45deg;animation:mt 3.500s ease-in-out infinite}@keyframes mt{from{offset-distance:0}to{offset-distance:100%}}`);
+A('deco','오디오 파형','Audio waveform','자동','소리에 맞춰 막대가 출렁이는 모습을 보여 줘요.','음성 녹음, 팟캐스트, 음성 비서',
+`<div class="aw">${R(17,()=>'<i></i>')}</div>`,`.aw{display:flex;gap:4px;align-items:center;height:70px}.aw i{width:4.500px;height:100%;border-radius:4px;background:var(--b)}`,({$$,frame})=>{const b=$$('.aw i');frame(t=>b.forEach((e,i)=>{const k=Math.abs(Math.sin(t/230+i*.7)*Math.sin(t/410+i*.33));e.style.transform=`scaleY(${.1+k*.9*(1-Math.abs(i-8)/11)})`}))});
+A('deco','레이더','Radar sweep','자동','빛이 원을 돌며 주변을 찾는 느낌을 줘요.','주변 매장 찾기, 기기 연결, 보안 검사',
+`<div class="rd"><i></i><b></b><b></b></div>`,`.rd{width:92px;height:92px;border-radius:50%;position:relative;overflow:hidden;background:repeating-radial-gradient(circle,transparent 0 14px,#8ab6fb 15px 15.500px),#dbe9ff}.rd i{position:absolute;inset:0;background:conic-gradient(transparent 65%,#2b7fffb0);animation:rd 2.400s linear infinite}.rd b{position:absolute;left:62px;top:26px;width:7px;height:7px;border-radius:50%;background:var(--r);animation:rdb 2.400s infinite}.rd b+b{left:24px;top:58px;animation-delay:1.400s}@keyframes rd{to{transform:rotate(1turn)}}@keyframes rdb{0%,8%{opacity:0}16%{opacity:1;transform:scale(1.500)}80%,100%{opacity:0}}`);
+A('deco','격자 물결','Grid ripple','클릭','점이나 칸이 중심에서 퍼지듯 차례로 커져요.','기술 서비스 배경, 인터랙티브 장식',
+`<div class="gr">${R(84,i=>`<i style="--d:${Math.hypot(i%12-5.5,(i/12|0)-3).toFixed(2)}"></i>`)}</div>`,`.gr{display:grid;grid-template-columns:repeat(12,5px);gap:9px}.gr i{width:5px;height:5px;border-radius:50%;background:#a9c4ee;animation:gr 2.200s ease-in-out infinite;animation-delay:calc(var(--d)*.13s)}@keyframes gr{0%,45%,100%{transform:none}20%{transform:scale(2.100);background:var(--b)}}`);
+A('deco','필름 노이즈','Film grain','자동','미세한 알갱이가 지글거려 필름 같은 질감을 더해요.','패션·음악·영화 사이트 배경',
+`<div class="ng"><i></i></div>`,`.ng{position:absolute;inset:0;background:linear-gradient(135deg,#ff8a5c,#7a4dd8);overflow:hidden}.ng i{position:absolute;inset:-40px;opacity:.55;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");animation:ng .6s steps(1) infinite}@keyframes ng{0%{transform:none}20%{transform:translate(-14px,9px)}40%{transform:translate(11px,-17px)}60%{transform:translate(-8px,-12px)}80%{transform:translate(17px,13px)}}`);
+
+/* ───────── 화면 만들기 ───────── */
+const el=id=>document.getElementById(id),root=document.documentElement;
+const cssAll=document.createElement('style');cssAll.textContent=ITEMS.map((it,i)=>scope(it.s,i)).join('\n');document.head.append(cssAll);
+// 데모끼리 섞이지 않게 .cv 자체를 바꾸는 규칙만 번호로 한정
+function scope(s,i){return s.replace(/\.cv\{/g,`.cv.n${i}{`)}
+
+const fit=new ResizeObserver(es=>es.forEach(e=>{const c=e.target.firstElementChild;if(c)c.style.transform=`scale(${e.contentRect.width/180})`}));
+const seen=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target.firstElementChild;if(c)c.classList.toggle('off',!e.isIntersecting)}),{rootMargin:'60px'});
+function mount(stage,i){
+  const it=ITEMS[i],c=document.createElement('div');c.className='cv n'+i;c.innerHTML=it.h;stage.replaceChildren(c);
+  c.style.transform=`scale(${stage.clientWidth/180})`;if(it.j)it.j(kit(c));fit.observe(stage);return c;
+}
+el('total').textContent=ITEMS.length;
+const tiles=[];
+for(const[k,[name,sub]]of Object.entries(CATS)){
+  const s=document.createElement('section');s.dataset.c=k;s.innerHTML=`<h2>${name}</h2><p>${sub}</p><div class="grid"></div>`;el('main').append(s);
+  ITEMS.forEach((it,i)=>{if(it.c!==k)return;
+    const t=document.createElement('article');t.className='tile';
+    t.innerHTML=`<div class="stage" aria-hidden="true"></div><button class="info" type="button" aria-haspopup="dialog"><strong>${it.ko}</strong><small>${it.en}</small><span>${it.d}</span></button>`;
+    s.lastChild.append(t);const st=t.firstChild;const c=mount(st,i);c.classList.add('off');
+    c.querySelectorAll('button,input').forEach(b=>b.tabIndex=-1);seen.observe(st);
+    t.lastChild.onclick=()=>open(i);
+    tiles.push({t,i,key:[it.ko,it.en,it.d,it.u,it.t,name,k,{'클릭':'click','호버':'hover','드래그':'drag swipe','스크롤':'scroll','입력':'input','자동':'auto'}[it.t]].join(' ').toLowerCase()});
+  });
+}
+
+/* 검색과 분류 */
+let cat='all';
+const cats=[['all','전체',ITEMS.length],...Object.entries(CATS).map(([k,v])=>[k,v[0],ITEMS.filter(i=>i.c===k).length])];
+cats.forEach(([k,n,c])=>{const b=document.createElement('button');b.type='button';b.innerHTML=`${n}<span>${c}</span>`;b.dataset.k=k;b.onclick=()=>{cat=k;filter();const y=el('main').offsetTop-el('main').previousElementSibling.offsetHeight;if(scrollY>y)scrollTo(0,y)};el('cats').append(b)});
+let shown=[];
+function filter(){
+  const w=el('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);shown=[];
+  tiles.forEach(o=>{const ok=(cat==='all'||ITEMS[o.i].c===cat)&&w.every(x=>o.key.includes(x)||o.key.replace(/\s/g,'').includes(x));o.t.hidden=!ok;if(ok)shown.push(o.i)});
+  document.querySelectorAll('section').forEach(s=>s.hidden=!s.querySelector('.tile:not([hidden])'));
+  el('empty').hidden=shown.length>0;
+  el('cats').childNodes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cat));
+}
+el('q').oninput=filter;el('reset').onclick=()=>{el('q').value='';cat='all';filter()};filter();
+
+/* 재생·정지 */
+function setPaused(p){root.classList.toggle('paused',p);el('tog').innerHTML=p?'▶<span> 자동 재생 켜기</span>':'❚❚<span> 자동 재생 끄기</span>';el('tog').setAttribute('aria-label',p?'자동 재생 켜기':'자동 재생 끄기')}
+el('tog').onclick=()=>setPaused(!root.classList.contains('paused'));
+setPaused(matchMedia('(prefers-reduced-motion:reduce)').matches);
+
+/* 상세 창 */
+const dlg=el('dlg');let now=0;
+const nice=n=>n.replace(/(\.\d*?[1-9])0+(?=\D|$)/g,'$1').replace(/\.0+(?=\D|$)/g,'');
+const pretty=s=>nice(s).replace(/\{(?=[^\s])/g,'{ ').replace(/;(?=[a-z-])/g,'; ').replace(/\}(?=[.@])/g,'}\n').trim();
+function open(i){
+  now=i;const it=ITEMS[i];if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+  mount(el('ds'),i);el('dn').textContent=it.ko;el('de').textContent=it.en;
+  el('dt').innerHTML=`<span>${CATS[it.c][0]}</span><span>작동: ${it.t}</span>`;
+  el('dd').textContent=it.d;el('du').textContent=it.u;
+  el('da').textContent=`“${it.ko}(${it.en})” 효과를 넣어 주세요. ${it.d} 작동 방식은 ‘${it.t}’이고, 움직임 줄이기 설정을 켠 사용자에게는 멈춰 주세요.`;
+  el('dc').textContent=`<!-- HTML -->\n${nice(it.h).replace(/></g,'>\n<')}\n\n/* CSS */\n${pretty(it.s)}`+(it.j?`\n\n// JS\n${it.j}`:'');
+}
+const move=d=>{const l=shown.length?shown:ITEMS.map((_,i)=>i),k=l.indexOf(now);open(l[(k+d+l.length)%l.length])};
+el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('close').onclick=()=>dlg.close();
+dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+dlg.onclose=()=>el('ds').replaceChildren();
+dlg.onkeydown=e=>{if(e.target.closest('input'))return;if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)};
+async function copy(text,btn){
+  let ok=true;
+  try{await navigator.clipboard.writeText(text)}catch{const a=document.createElement('textarea');a.value=text;dlg.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+  const o=btn.dataset.l||(btn.dataset.l=btn.textContent);btn.textContent=ok?'복사했어요':'복사하지 못했어요';clearTimeout(btn._t);btn._t=setTimeout(()=>btn.textContent=o,1500);
+}
+function standalone(i){const it=ITEMS[i];return `<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>${it.ko}</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f4f6}
+.stage{position:relative;width:540px;height:348px}
+.stage .cv{transform:scale(3)}
+${el('base').textContent.trim()}
+/* ${it.ko} (${it.en}) */
+${it.s}
+</style></head><body>
+<div class="stage"><div class="cv">${it.h}</div></div>
+${it.j?`<script>\n${kit}\n(${it.j})(kit(document.querySelector('.cv')));\n<\/script>`:''}
+</body></html>`}
+el('ca').onclick=e=>copy(el('da').textContent,e.currentTarget);
+el('cc').onclick=e=>copy(standalone(now),e.currentTarget);
+</script>
+</body>
+</html>

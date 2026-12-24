@@ -241,7 +241,8 @@
 ## 파일 구조
 
 ```
-docs/                     기획·디자인 설계서, 메인 문구, 이 작업 기록
+docs/                     기획·디자인 설계서, 메인 문구, 이 작업 기록,
+                          motion-dictionary.html(모션 이름 사전: 모션 요청할 때 이름 찾기용, 브라우저로 열어 봄)
 src/app/                  페이지(/, work, price, about, contact, privacy), api/inquiries
   globals.css             디자인 토큰과 1차 스타일
   motion.css              2차 마이크로 인터랙션
