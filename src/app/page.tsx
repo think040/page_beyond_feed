@@ -1,24 +1,33 @@
 import Link from "next/link";
 import { samples } from "@/content/site";
 import { FeedScene } from "@/components/home/FeedScene";
-import { HeroBackdrop } from "@/components/home/HeroBackdrop";
 import { QaStack } from "@/components/home/QaStack";
 import { ScopePreview } from "@/components/home/ScopePreview";
 import { Closing } from "@/components/home/Closing";
 import { SampleFrame } from "@/components/SampleFrame";
+import { SectionIndex } from "@/components/home/SectionIndex";
+import { Intro } from "@/components/home/Intro";
+import { IntroReplay } from "@/components/home/IntroReplay";
+import { BlurIn } from "@/components/BlurIn";
 
 export default function HomePage() {
   return (
-    <>
-      {/* 1부. 왜 홈페이지가 필요한가 */}
+    <div className="home">
+      {/* 좌상단 요약 타이틀 (01 홈페이지 필요성 … 05 마무리) */}
+      <Intro />
+      <SectionIndex />
+
+      {/* 1부. 왜 홈페이지가 필요한가 — 01 홈페이지 필요성 */}
 
       {/* 1. 첫 화면 */}
-      <section className="hero" aria-labelledby="hero-title">
-        <HeroBackdrop />
+      <section className="hero" aria-labelledby="hero-title" data-step="1" data-step-label="첫 화면">
+        <IntroReplay />
         <div className="container hero__content">
           <h1 id="hero-title" className="h-hero">
             <span className="hero__l1">인스타는 구경하는 곳,</span>
-            <span className="hero__l2">홈페이지는 결정하는 곳입니다.</span>
+            <span className="hero__l2">
+              <BlurIn text="홈페이지" className="bi--hero" />는 <BlurIn text="결정" className="bi--hero" from={6} />하는 곳입니다.
+            </span>
           </h1>
           <p className="hero__sub measure">
             구경하던 손님이 마음을 정하는 공간,
@@ -36,8 +45,8 @@ export default function HomePage() {
       {/* 2. 공감 + 3. 전환 */}
       <FeedScene />
 
-      {/* 4. 해결 (반응 없음: 쉬는 곳) */}
-      <section className="section" aria-labelledby="solution-title">
+      {/* 4. 해결 */}
+      <section className="section" aria-labelledby="solution-title" data-step="1" data-step-label="해결">
         <div className="container">
           <h2 id="solution-title" className="h-section title-reveal" data-reveal>
             인스타를 그만두라는 말이 아닙니다.
@@ -71,8 +80,8 @@ export default function HomePage() {
 
       {/* 2부. 그 결정을 이렇게 돕습니다 */}
 
-      {/* 5. 여는 글 (반응 없음: 쉬는 곳) */}
-      <section className="prelude bg-pale" aria-labelledby="prelude-title">
+      {/* 5. 여는 글 — 02 홈페이지 방향성 */}
+      <section className="prelude bg-pale" aria-labelledby="prelude-title" data-step="2" data-step-label="여는 글">
         <div className="container">
           <h2 id="prelude-title" className="prelude__voice" data-reveal="play">
             <span className="faint">&ldquo;할까, 말까.&rdquo;</span>
@@ -91,8 +100,8 @@ export default function HomePage() {
       {/* 6~8. 질문과 대답: 쌓이는 카드 */}
       <QaStack />
 
-      {/* 추가 A. 만든 홈페이지 */}
-      <section className="section" style={{ paddingTop: 0 }} aria-labelledby="work-title">
+      {/* 추가 A. 만든 홈페이지 — 03 홈페이지 결과물 */}
+      <section className="section" aria-labelledby="work-title" data-step="3" data-step-label="만든 홈페이지">
         <div className="container">
           <h2 id="work-title" className="h-section title-reveal" data-reveal>
             말한 대로 만들었습니다.
@@ -127,8 +136,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 추가 B. 제작 범위와 가격 */}
-      <section className="section bg-pale" aria-labelledby="price-title">
+      {/* 추가 B. 제작 범위와 가격 — 04 홈페이지 상품구성 */}
+      <section className="section bg-pale" aria-labelledby="price-title" data-step="4" data-step-label="제작 범위와 가격">
         <div className="container">
           <h2 id="price-title" className="h-section title-reveal" data-reveal>
             지금 필요한 만큼만 만듭니다.
@@ -140,8 +149,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 9. 닫는 글 */}
+      {/* 9. 닫는 글 — 05 마무리 */}
       <Closing />
-    </>
+    </div>
   );
 }

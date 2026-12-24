@@ -1,0 +1,1193 @@
+/* ═════════ 3차 수정: 메인 페이지 가운데 정렬 · 섹션 여백 · 요약 타이틀 ═════════ */
+/* 메인 페이지(.home)에만 적용합니다. 하위 페이지는 왼쪽 정렬 그대로입니다. */
+
+.home {
+  --section-y: 120px;
+  text-align: center;
+}
+@media (min-width: 768px) {
+  .home {
+    --section-y: 200px;
+  }
+}
+.home .measure {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ───────── 섹션 여백: 한 번에 한 섹션에 집중 ───────── */
+.home > .section,
+.home > .prelude {
+  min-height: 90svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.home > .section > .container,
+.home > .prelude > .container {
+  width: 100%;
+}
+/* 질문 카드는 카드가 쌓이는 길이가 곧 높이이므로 세로 가운데 맞춤을 하지 않습니다 */
+.home > .qa-section {
+  display: block;
+  min-height: 0;
+}
+
+/* ───────── 1. 첫 화면 ─────────
+   화면(상단 메뉴 아래)을 꽉 채워서 다음 섹션이 걸쳐 보이지 않게, 글은 가로·세로 가운데 */
+.home .hero {
+  text-align: center;
+  min-height: calc(100svh - var(--header-h) - 1px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 0;
+}
+.home .hero__content {
+  width: 100%;
+}
+/* ───────── 2. 공감 ───────── */
+.home .feed-scene {
+  padding-bottom: 0;
+}
+/* 세 박스 묶음을 화면(상단 메뉴 아래) 세로 가운데에. 화면보다 길면 위에서부터 놓고 안에서 스크롤 */
+.home .feed-column {
+  min-height: calc(100svh - var(--header-h) - 1px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px 0;
+}
+.home .feed-post--ghost {
+  height: 84px;
+  flex: none;
+}
+/* 위아래 박스: 글자 없이 회색 줄 2개만, 박스 가로·세로 가운데 */
+.home .feed-post--ghost {
+  align-items: center;
+}
+.home .feed-post--ghost .ghost-lines {
+  margin-top: 0;
+}
+.home .feed-post--ghost .ghost-bar {
+  margin-left: auto;
+  margin-right: auto;
+}
+.home .feed-post--main {
+  text-align: center;
+}
+.home .like-bar {
+  justify-content: center;
+}
+
+/* ───────── 3. 전환: 배경 움직임 없이 화면 전체 연두 ───────── */
+.opening--static {
+  background: var(--green);
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: max(25svh, var(--section-y)) 0;
+}
+.opening--static .opening__text {
+  text-align: center;
+}
+
+/* ───────── 4. 해결 ───────── */
+.home .duo {
+  text-align: center;
+}
+.home .duo__cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ───────── 5. 여는 글 ───────── */
+.home .prelude {
+  padding: var(--section-y) 0;
+}
+
+/* ───────── 6~8. 질문과 대답: 카드 상자 없이 한 자리에서 크로스페이드 ───────── */
+.qa-section {
+  --stage-h: calc(100svh - var(--header-h) - 1px);
+}
+/* 화면 높이 n칸짜리 길. 무대는 이 길 위에서 화면에 붙어 있고, 칸마다 보이지 않는 표식이 있습니다 */
+.qa-track {
+  position: relative;
+  height: calc(var(--stage-h) * var(--n));
+}
+.qa-seg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--stage-h) * var(--i));
+  height: var(--stage-h);
+  pointer-events: none;
+}
+.qa-stage {
+  position: sticky;
+  top: calc(var(--header-h) + 1px);
+  height: var(--stage-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  justify-content: safe center; /* 글이 화면보다 길면 위에서부터 */
+  overflow: hidden;
+}
+.qa-stage__list {
+  display: grid;
+  width: min(880px, calc(100% - 2 * var(--gutter)));
+  margin: 0 auto;
+}
+/* 세 글이 같은 칸에 겹쳐 놓이고, 지금 질문만 보입니다 */
+.qa-stage__list > .qa-card {
+  grid-area: 1 / 1;
+  align-self: center;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease);
+}
+.qa-stage__list > .qa-card.is-arrived {
+  opacity: 1;
+  pointer-events: auto;
+}
+.qa-card .qa__body {
+  margin-top: 20px;
+}
+.qa-card .qa__answer {
+  margin-top: 28px;
+}
+.qa__more {
+  margin-top: 28px;
+}
+@media (min-width: 768px) {
+  .qa-card .qa__answer {
+    margin-top: 40px;
+  }
+}
+/* 대답: 떠오른 뒤 연두로 물듦 */
+.qa-card .ink-answer.is-inked {
+  transition-delay: 1s;
+}
+
+/* ───────── 추가 A. 만든 홈페이지 ───────── */
+.home .sample-meta {
+  text-align: center;
+}
+
+/* ───────── 추가 B. 제작 범위와 가격 ───────── */
+/* 범위 상세(규모, 담는 것, 시작 가격)는 표처럼 읽히므로 왼쪽 정렬을 유지합니다 */
+.home .scope-picker {
+  text-align: left;
+}
+
+/* ───────── 9. 닫는 글 ───────── */
+.home .worry-choices {
+  justify-content: center;
+}
+
+/* ═════════ 좌상단 요약 타이틀 (단어 바꾸기) ═════════ */
+.chapter {
+  position: fixed;
+  z-index: 45;
+  top: calc(var(--header-h) + 14px);
+  left: max(16px, calc((100vw - var(--max)) / 2 + var(--gutter) - 24px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: left;
+  /* 표시 부분은 밑의 글을 가리지 않게 통과시키고, 점 버튼만 누를 수 있게 합니다 */
+  pointer-events: none;
+  opacity: 0;
+  translate: -12px 0;
+  transition:
+    opacity 0.5s var(--ease) 0.3s,
+    translate 0.5s var(--ease) 0.3s;
+}
+.chapter.is-shown {
+  opacity: 1;
+  translate: 0 0;
+}
+.chapter__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+@media (min-width: 768px) {
+  .chapter {
+    top: calc(var(--header-h) + 20px);
+    font-size: 15px;
+    gap: 8px;
+  }
+  .chapter__pill {
+    padding: 10px 18px 10px 14px;
+    gap: 12px;
+  }
+}
+@media (min-width: 1280px) {
+  .chapter {
+    left: max(24px, calc((100vw - var(--max)) / 2 - 120px));
+  }
+}
+
+/* ───────── 하위 섹션 점 ───────── */
+.chapter__dots {
+  display: flex;
+  align-items: center;
+  /* 점 모양은 작지만 누르는 영역은 넉넉하게 */
+  padding: 0 4px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+.chapter__dots li {
+  display: flex;
+  animation: dot-in 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: calc(0.12s + var(--k) * 0.06s);
+}
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.4);
+  }
+}
+.chapter__dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.chapter__dot-mark {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #c9cec5;
+  transition:
+    width 0.35s var(--ease),
+    background-color 0.3s var(--ease),
+    transform 0.2s var(--ease);
+}
+.chapter__dot:hover .chapter__dot-mark {
+  background: var(--gray-soft);
+  transform: scale(1.25);
+}
+.chapter__dot.is-past .chapter__dot-mark {
+  background: var(--matcha-2);
+}
+.chapter__dot.is-active {
+  min-width: 40px;
+}
+.chapter__dot.is-active .chapter__dot-mark {
+  width: 24px;
+  background: var(--green-deep);
+  transform: none;
+}
+.chapter__dot:focus-visible {
+  outline: 3px solid var(--green-deep);
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+/* 누르면 살짝 눌렸다가 퍼지는 고리 */
+.chapter__dot.is-pressed .chapter__dot-mark {
+  animation: dot-press 0.3s var(--ease);
+}
+.chapter__dot.is-pressed::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 2px solid var(--green-deep);
+  animation: dot-ring 0.45s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes dot-press {
+  40% {
+    transform: scale(0.7);
+  }
+}
+@keyframes dot-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@media (pointer: coarse) {
+  .chapter__dot {
+    min-width: 32px;
+    height: 40px;
+  }
+  .chapter__dot.is-active {
+    min-width: 44px;
+  }
+}
+
+.chapter__num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-weight: 800;
+  color: var(--green-deep);
+  font-variant-numeric: tabular-nums;
+  padding-right: 10px;
+  border-right: 1px solid var(--line);
+}
+.chapter__total {
+  font-weight: 500;
+  color: var(--gray-soft);
+  font-size: 0.85em;
+}
+.chapter__word {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* 단어 바꾸기: 나가는 단어와 들어오는 단어를 같은 칸에 겹쳐 두고 위아래로 넘깁니다 */
+.rot {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: bottom;
+  /* 글자의 위아래가 잘리지 않게 살짝 여유 */
+  padding: 0.1em 0;
+  margin: -0.1em 0;
+}
+.rot__item {
+  grid-area: 1 / 1;
+  display: block;
+}
+.rot__item--in-up {
+  animation: rot-in-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rot__item--out-up {
+  animation: rot-out-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rot__item--in-down {
+  animation: rot-in-down 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rot__item--out-down {
+  animation: rot-out-down 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* 숫자는 단어보다 살짝 먼저 굴러갑니다 */
+.chapter__word .rot__item {
+  animation-delay: 0.06s;
+}
+@keyframes rot-in-up {
+  from {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+@keyframes rot-out-up {
+  to {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+}
+@keyframes rot-in-down {
+  from {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+}
+@keyframes rot-out-down {
+  to {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+
+/* 휴대폰: 메뉴 아래 작은 알약 */
+@media (max-width: 767px) {
+  .chapter {
+    left: 12px;
+    top: calc(var(--header-h) + 10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter {
+    translate: none;
+  }
+  .rot__item--out-up,
+  .rot__item--out-down {
+    display: none;
+  }
+}
+
+/* 4번 화살표: 칸 내용이 세로 가운데로 오므로 화살표도 가운데에 (PC) */
+@media (min-width: 768px) {
+  .home .duo__connector {
+    top: 50%;
+  }
+}
+
+/* 점으로 이동했을 때 초점을 받는 제목: 초점은 옮기되 테두리는 그리지 않습니다 */
+.home h1[tabindex="-1"]:focus,
+.home h2[tabindex="-1"]:focus,
+.home h3[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* ═════════ 파트 목록 (누른 채 고르기 / 눌러서 열기) ═════════ */
+.chapter {
+  position: fixed; /* 목록을 이 안에서 겹쳐 띄우기 위한 기준 */
+}
+.chapter__pill {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  /* 타이틀 위에서 끄는 동안 페이지 스크롤·글자 선택·길게 누르기 메뉴를 막습니다 */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.2s var(--ease),
+    background-color 0.2s var(--ease),
+    scale 0.15s var(--ease);
+}
+.chapter__pill:hover,
+.chapter__pill.is-open {
+  border-color: var(--ink);
+}
+.chapter__pill:active {
+  scale: 0.97;
+}
+.chapter__caret {
+  width: 7px;
+  height: 7px;
+  margin-left: -2px;
+  border-right: 1.5px solid var(--gray-soft);
+  border-bottom: 1.5px solid var(--gray-soft);
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition:
+    rotate 0.25s var(--ease),
+    translate 0.25s var(--ease);
+}
+.chapter__pill.is-open .chapter__caret {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+.chapter-menu {
+  --hi: 0;
+  --item-h: 44px;
+  position: absolute;
+  top: 40px;
+  left: 0;
+  min-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.97);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(31, 46, 22, 0.12);
+  pointer-events: none;
+  opacity: 0;
+  clip-path: inset(0 0 100% 0 round 16px);
+  translate: 0 -4px;
+  transition:
+    clip-path 0.22s var(--ease),
+    opacity 0.18s var(--ease),
+    translate 0.22s var(--ease),
+    visibility 0s linear 0.22s;
+  visibility: hidden;
+}
+@media (min-width: 768px) {
+  .chapter-menu {
+    top: 50px;
+  }
+}
+.chapter-menu.is-open {
+  pointer-events: auto;
+  opacity: 1;
+  clip-path: inset(0 0 0 0 round 16px);
+  translate: 0 0;
+  visibility: visible;
+  transition:
+    clip-path 0.32s var(--ease),
+    opacity 0.2s var(--ease),
+    translate 0.32s var(--ease),
+    visibility 0s;
+}
+/* 미끄러지는 강조 막대 */
+.chapter-menu__bar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 6px;
+  height: var(--item-h);
+  border-radius: 10px;
+  background: var(--green-pale);
+  box-shadow: inset 3px 0 0 var(--green-deep);
+  translate: 0 calc(var(--hi) * var(--item-h));
+  transition: translate 0.22s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.chapter-menu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: var(--item-h);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--gray-soft);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0;
+  translate: 0 -6px;
+  transition:
+    opacity 0.2s var(--ease),
+    translate 0.25s var(--ease),
+    color 0.2s var(--ease);
+}
+.chapter-menu.is-open .chapter-menu__item {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: calc(0.04s + var(--n) * 0.03s), calc(0.04s + var(--n) * 0.03s), 0s;
+}
+.chapter-menu__item:focus-visible {
+  outline: 2px solid var(--green-deep);
+  outline-offset: -2px;
+}
+.chapter-menu__num {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  width: 20px;
+}
+.chapter-menu__name {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: translate 0.2s var(--ease);
+}
+.chapter-menu__item.is-current {
+  color: var(--ink);
+}
+.chapter-menu__item.is-current .chapter-menu__num {
+  color: var(--green-deep);
+}
+.chapter-menu__item.is-hi {
+  color: var(--ink);
+}
+.chapter-menu__item.is-hi .chapter-menu__name {
+  translate: 4px 0;
+}
+/* 파트별 하위 섹션: 읽은 만큼 연두로 */
+.chapter-menu__steps {
+  display: inline-flex;
+  gap: 4px;
+}
+.chapter-menu__steps i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d6dad3;
+}
+.chapter-menu__steps i.is-read {
+  background: var(--matcha-2);
+}
+.chapter-menu__item.is-current .chapter-menu__steps i.is-read {
+  background: var(--green-deep);
+}
+
+/* 목록이 열리면 점은 잠시 숨깁니다 */
+.chapter__dots {
+  transition: opacity 0.2s var(--ease);
+}
+.chapter__dots.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter-menu,
+  .chapter-menu.is-open {
+    clip-path: none;
+    translate: none;
+  }
+}
+
+/* ═════════ 첫 로딩 인트로 (html.intro일 때만) ═════════ */
+.intro-screen {
+  display: none;
+}
+html.intro body {
+  overflow: hidden;
+}
+html.intro .intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: var(--white);
+  transition:
+    opacity 0.55s var(--ease),
+    visibility 0s linear 0.55s;
+}
+html.intro-leaving .intro-screen {
+  opacity: 0;
+  visibility: hidden;
+}
+.intro-screen__inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 4vw, 36px);
+  text-align: left;
+}
+/* 한눈에 들어오는 크기: 화면 폭에 맞춰 커지되 넘치지 않게 */
+.intro-screen .logo-mark {
+  width: clamp(84px, 24vw, 150px);
+  height: clamp(84px, 24vw, 150px);
+}
+.intro-word {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.intro-word__mark {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: clamp(48px, 13vw, 96px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+/* '피' '드': 아래에서 한 글자씩 올라옴 */
+.intro-ch {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.intro-ch > span {
+  display: inline-block;
+  animation: intro-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.5s + var(--c) * 0.1s);
+}
+@keyframes intro-rise {
+  from {
+    translate: 0 110%;
+  }
+}
+/* '너머': 붙어 있다가 양옆으로 벌어짐 (좁은 데서 넓게) */
+.intro-beyond {
+  display: inline-block;
+  margin-left: 0.08em;
+  letter-spacing: 0.14em;
+  animation: intro-spread 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both;
+}
+@keyframes intro-spread {
+  0% {
+    letter-spacing: -0.55em;
+    opacity: 0;
+    filter: blur(4px);
+  }
+  35% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    letter-spacing: 0.14em;
+  }
+}
+.intro-word__tag {
+  margin-top: 6px;
+  font-size: clamp(15px, 4vw, 22px);
+  font-weight: 600;
+  color: var(--gray-soft);
+  letter-spacing: 0.02em;
+  animation: intro-fade 0.6s var(--ease) 1.5s both;
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+/* 인트로 동안 좌상단 내비게이터는 숨겼다가, 끝나면 들어옵니다 */
+html.intro .chapter {
+  opacity: 0;
+  translate: -12px 0;
+}
+
+/* ═════════ 히어로: 아래에서 위로 차례로 등장 ═════════ */
+.js .hero__l1,
+.js .hero__l2,
+.js .hero__sub,
+.js .hero__cta {
+  opacity: 0;
+  translate: 0 32px;
+}
+.js .hero__l2 {
+  animation: none;
+}
+.hero-go .hero__l1 {
+  animation: hero-up 0.9s var(--ease) 0.1s forwards;
+}
+.hero-go .hero__l2 {
+  animation:
+    hero-up 0.9s var(--ease) 0.25s forwards,
+    hero-ink 0.6s var(--ease) 1.1s forwards;
+}
+.hero-go .hero__sub {
+  animation: hero-up 0.9s var(--ease) 0.45s forwards;
+}
+.hero-go .hero__cta {
+  animation: hero-up 0.9s var(--ease) 0.6s forwards;
+}
+@keyframes hero-up {
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* ═════════ 방향성 카드: 번호 옆 타이틀 ═════════ */
+.qa-card__num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.qa-card__num .qa-card__theme,
+.qa-card__num .qa-card__theme span {
+  color: var(--ink);
+  font-weight: 800;
+}
+.qa-card__theme {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.qa-card__theme::before {
+  content: "·";
+  margin-right: 10px;
+  color: var(--gray-soft);
+  font-weight: 500;
+}
+@media (min-width: 768px) {
+  .qa-card__theme {
+    font-size: 18px;
+  }
+}
+/* 타이틀 글자: 카드가 자리에 멈추면 단어마다 아래에서 올라옴 */
+.rise-w {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+.rise-w > span {
+  display: inline-block;
+  transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(0.08s + var(--wi) * 0.09s);
+}
+.js .qa-card:not(.is-arrived) .rise-w > span {
+  translate: 0 110%;
+}
+
+/* ═════════ 첫 섹션 우상단: 로고 다시 보기 ═════════ */
+.home .hero {
+  position: relative;
+}
+.intro-replay {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-soft);
+  cursor: pointer;
+  opacity: 0;
+  translate: 12px 0;
+  transition:
+    opacity 0.5s var(--ease) 0.9s,
+    translate 0.5s var(--ease) 0.9s,
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+.hero-go .intro-replay {
+  opacity: 1;
+  translate: 0 0;
+}
+.intro-replay:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.intro-replay:focus-visible {
+  outline: 2px solid var(--green-deep);
+  outline-offset: 2px;
+}
+.intro-replay__icon {
+  transition: rotate 0.45s var(--ease);
+}
+.intro-replay:hover .intro-replay__icon {
+  rotate: -300deg;
+}
+@media (min-width: 768px) {
+  .intro-replay {
+    top: 20px;
+    right: max(16px, calc((100vw - var(--max)) / 2 + var(--gutter) - 24px));
+    height: 40px;
+    font-size: 14px;
+  }
+}
+@media (min-width: 1280px) {
+  .intro-replay {
+    right: max(24px, calc((100vw - var(--max)) / 2 - 120px));
+  }
+}
+
+/* ═════════ 섹션 단위 스크롤 (메인 페이지만, html.home-snap) ═════════ */
+html.home-snap {
+  scroll-snap-type: y mandatory;
+  /* 상단 메뉴 높이 + 아래 테두리 1px: 섹션 윗변이 메뉴 바로 아래에 오도록 */
+  scroll-padding-top: calc(var(--header-h) + 1px);
+}
+html.home-snap .home [data-step] {
+  scroll-snap-align: start;
+}
+/* 마지막 섹션 뒤 하단(푸터)까지 내려갈 수 있게 */
+html.home-snap .site-footer {
+  scroll-snap-align: end;
+}
+
+/* ═════════ 공감 섹션: 들어올 때 한 번 (feed-column.is-play) ═════════ */
+/* ① 등장: 가운데 게시물이 아래에서, 위아래 박스는 바깥에서 */
+.js .home .feed-column .feed-post {
+  opacity: 0;
+}
+.js .home .feed-column .feed-post--main {
+  scale: 0.92;
+}
+.js .home .feed-column .feed-post--top {
+  translate: 0 -32px;
+}
+.js .home .feed-column .feed-post--bottom {
+  translate: 0 32px;
+}
+.home .feed-column.is-play .feed-post--main {
+  animation:
+    feed-zoom-in 0.7s var(--ease) forwards,
+    feed-squish 0.75s ease-in-out 0.85s;
+}
+/* ② 흔들기: 위 박스는 아래로, 아래 박스는 위로 '툭' 밀고 돌아감 */
+.home .feed-column.is-play .feed-post--top {
+  animation:
+    feed-in 0.6s var(--ease) 0.15s forwards,
+    feed-push-down 0.5s ease-in-out 0.75s;
+}
+.home .feed-column.is-play .feed-post--bottom {
+  animation:
+    feed-in 0.6s var(--ease) 0.15s forwards,
+    feed-push-up 0.5s ease-in-out 0.75s;
+}
+/* 가운데 박스: 제자리에서 옅고 작게 → 선명하게 원래 크기로 (페이드 인 + 스케일 인) */
+@keyframes feed-zoom-in {
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes feed-in {
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes feed-push-down {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  35% {
+    translate: 0 12px;
+  }
+}
+@keyframes feed-push-up {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  35% {
+    translate: 0 -12px;
+  }
+}
+/* 가운데 게시물: 눌린 듯 살짝 찌그러졌다가 좌우로 두어 번 흔들리고 멈춤 */
+@keyframes feed-squish {
+  0% {
+    transform: none;
+  }
+  18% {
+    transform: scaleY(0.97) scaleX(1.015);
+  }
+  38% {
+    transform: translateX(-7px) rotate(-0.6deg);
+  }
+  56% {
+    transform: translateX(6px) rotate(0.5deg);
+  }
+  74% {
+    transform: translateX(-3px);
+  }
+  88% {
+    transform: translateX(1px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ③ 형광펜: '쉬려고 인스타' 아래에 연두가 왼쪽에서 오른쪽으로 */
+.hl {
+  color: inherit;
+  background: linear-gradient(transparent 58%, var(--matcha) 58%, var(--matcha) 92%, transparent 92%) no-repeat 0 0 / 0%
+    100%;
+  padding: 0 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.7s cubic-bezier(0.6, 0, 0.3, 1) 1.45s;
+}
+.feed-column.is-play .hl,
+html:not(.js) .hl {
+  background-size: 100% 100%;
+}
+
+/* ④ 좋아요: 하트가 채워지며 톡 튀고, 작은 하트가 떠오름 */
+.like-heart {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.like-btn[aria-pressed="true"] .like-heart > svg:first-child {
+  fill: #e0566b;
+  stroke: #e0566b;
+}
+.like-btn.is-pop .like-heart > svg:first-child {
+  animation: heart-pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes heart-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  50% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.like-btn svg.like-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  margin: 3px;
+  fill: #e0566b;
+  stroke: none;
+  pointer-events: none;
+  animation: heart-float 0.9s ease-out forwards;
+}
+@keyframes heart-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), -46px) scale(1.1);
+  }
+}
+/* 주문은 그대로: 좋아요가 다 쌓이면 '주문 0'이 고개를 젓듯 흔들림 */
+.order-count {
+  display: inline-block;
+}
+.order-count.is-shake {
+  animation: order-shake 0.5s ease-in-out;
+}
+@keyframes order-shake {
+  20% {
+    translate: -4px 0;
+  }
+  45% {
+    translate: 4px 0;
+  }
+  70% {
+    translate: -2px 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* ⑤ 문장: 자리를 미리 잡아 두고(박스가 밀리지 않게) 아래에서 올라옴 */
+.home .like-note {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  overflow: hidden;
+}
+.home .like-note > p {
+  opacity: 0;
+  translate: 0 14px;
+  transition:
+    opacity 0.5s var(--ease),
+    translate 0.6s var(--ease);
+}
+.home .like-note.is-open > p {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .home .feed-column .feed-post {
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+  .hl {
+    background-size: 100% 100%;
+  }
+}
+
+/* ═════════ 굵기 변화 물결 (가변 폰트 SUIT Variable) ═════════ */
+.ww__c {
+  /* 굵기가 바뀌어도 글자 자리는 그대로 흐르게 inline 유지 */
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  animation-fill-mode: both;
+}
+.ww--strong.ww--again .ww__c {
+  animation-delay: calc(var(--ci) * 0.03s);
+}
+/* 세 번째 섹션: 본문이 나타난 뒤 한 번, 굵게 남음 */
+.opening__body.is-in .ww--strong .ww__c,
+.ww--strong.ww--again .ww__c {
+  animation-name: ww-strong;
+}
+.opening__body.is-in .ww--strong:not(.ww--again) .ww__c {
+  animation-delay: calc(0.6s + var(--ci) * 0.03s);
+}
+@keyframes ww-strong {
+  0% {
+    font-weight: 400;
+  }
+  50% {
+    font-weight: 900;
+  }
+  100% {
+    font-weight: 800;
+  }
+}
+html:not(.js) .ww--strong {
+  font-weight: 800;
+}
+
+/* ═════════ 블러 인: 흐릿하고 옅은 글자가 한 글자씩 또렷해짐 ═════════ */
+.bi__w {
+  white-space: nowrap; /* 단어 안에서 줄이 바뀌지 않게 */
+}
+.bi__c {
+  display: inline-block;
+}
+.js .bi__c {
+  opacity: 0;
+  filter: blur(8px);
+}
+.bi__c {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.3, 1);
+  animation-fill-mode: both;
+}
+@keyframes blur-in {
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+/* 첫 화면 '홈페이지' '결정': 히어로가 올라온 직후 */
+.hero-go .bi--hero .bi__c {
+  animation-name: blur-in;
+  animation-delay: calc(0.95s + var(--ci) * 0.04s);
+}
+/* 질문 글: 그 질문이 나타날 때(돌아오면 다시) */
+.qa-card.is-arrived .bi .bi__c {
+  animation-name: blur-in;
+  animation-delay: calc(0.3s + var(--ci) * 0.04s);
+}
+/* 마우스를 올리거나 누르면 한 번 더 */
+.bi.bi--again .bi__c,
+.qa-card.is-arrived .bi.bi--again .bi__c {
+  animation-name: blur-in;
+  animation-delay: calc(var(--ci) * 0.04s);
+}
+/* 보이지 않는 질문은 처음 상태로 되돌려, 다시 나타날 때 재생되게 */
+.qa-card:not(.is-arrived) .bi .bi__c {
+  animation-name: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .bi__c {
+    opacity: 1;
+    filter: none;
+  }
+}

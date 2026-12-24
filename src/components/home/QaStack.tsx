@@ -2,37 +2,50 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { BlurIn } from "@/components/BlurIn";
 
-type Qa = { q: string; body: React.ReactNode; a: string };
+type Qa = { theme: string; q: string; body: React.ReactNode; a: string };
 
 const items: Qa[] = [
   {
+    theme: "메시지 중심",
     q: "여긴 뭐 하는 곳이지?",
     body: (
       <>
         손님은 잘 모르는 곳에 마음을 열지 않습니다.
-        <br className="br-pc" /> 화려한 화면보다 <strong>분명한 한마디</strong>를 먼저 건넵니다.
+        <br className="br-pc" /> 화려한 화면보다 <strong>
+          <BlurIn text="분명한 한마디" />
+        </strong>를 먼저 건넵니다.
         <br className="br-pc" /> 사진과 움직임은 그 말을 돕는 만큼만 씁니다.
       </>
     ),
     a: "아, 내가 찾던 곳이네.",
   },
   {
+    theme: "공감의 위치",
     q: "나한테 맞을까?",
     body: (
       <>
         처음인데 괜찮을지, 혼자 가도 될지, 생각과 다르면 어쩌지.
         <br className="br-pc" /> 손님은 이런 걱정을 묻지 않고 조용히 나갑니다.
-        <br className="br-pc" /> 그래서 손님의 자리에서 먼저 묻고, 먼저 답합니다.
+        <br className="br-pc" /> 그래서{" "}
+        <strong>
+          <BlurIn text="손님의 자리에서 먼저 묻고, 먼저 답합니다." />
+        </strong>
       </>
     ),
     a: "내 마음을 아는구나. 여기라면 괜찮겠다.",
   },
   {
+    theme: "지속적인 성장",
     q: "믿어도 될까?",
     body: (
       <>
-        마지막 망설임은 가격보다 사람일 때가 있습니다.
+        마지막 망설임은 가격보다{" "}
+        <strong>
+          <BlurIn text="사람" />
+        </strong>
+        일 때가 있습니다.
         <br className="br-pc" /> 누가, 어떤 마음으로 만드는지 보여 줍니다.
         <br className="br-pc" /> 한 번 팔고 끝나는 곳이 아니라는 것도요.
       </>
@@ -42,41 +55,31 @@ const items: Qa[] = [
 ];
 
 /**
- * 6~8. 손님의 자문자답 — 쌓이는 카드
- * 카드가 화면에 멈춰 서고, 다음 카드가 올라와 앞 카드를 덮습니다(덮인 카드는 살짝 작아지고 흐려짐).
- * 카드가 자리에 멈추면 대답이 흐린 회색에서 진한 연두로 물듭니다. 대답은 처음부터 읽힙니다.
+ * 6~8. 손님의 자문자답 — 크로스페이드
+ * 카드 상자 없이, 화면 가운데 한 자리(무대)에 질문 하나씩. 스크롤이 다음 칸에 닿으면 앞 글은 사라지고
+ * 다음 글이 0.6초 동안 겹쳐 나타납니다. 나타날 때 번호 옆 타이틀과 대답이 단어마다 아래에서 떠오르고,
+ * 대답은 이어서 연두로 물듭니다. 앞 질문으로 돌아오면 다시 떠오릅니다.
+ *
+ * 무대(sticky)는 화면 높이 3칸짜리 길 위에 붙어 있고, 칸마다 보이지 않는 표식(.qa-seg)이 있어
+ * 섹션 단위 스크롤·좌상단 점 버튼이 이 표식에 맞춰 멈춥니다.
  */
 export function QaStack() {
-  const listRef = useRef<HTMLOListElement>(null);
-  const [inked, setInked] = useState<boolean[]>(() => items.map(() => false));
+  const segRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // -1: 아직 질문 섹션에 들어오지 않음(질문이 하나도 보이지 않음). 들어오는 순간 질문 1이 나타나며 재생됩니다.
+  const [active, setActive] = useState(-1);
 
   useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const cards = Array.from(list.querySelectorAll<HTMLElement>(".qa-card"));
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const segs = segRefs.current.filter(Boolean) as HTMLDivElement[];
     let frame = 0;
-
     const update = () => {
       frame = 0;
-      if (reduce.matches) {
-        cards.forEach((c) => c.style.setProperty("--cover", "0"));
-        setInked(items.map(() => true));
-        return;
-      }
-      const vh = window.innerHeight;
-      const rects = cards.map((c) => c.getBoundingClientRect());
-      cards.forEach((card, i) => {
-        const stickTop = parseFloat(getComputedStyle(card).top) || 0;
-        // 다음 카드가 이 카드를 얼마나 덮었는지 (0~1)
-        const next = rects[i + 1];
-        const cover = next ? Math.min(1, Math.max(0, (rects[i].top + rects[i].height - next.top) / rects[i].height)) : 0;
-        card.style.setProperty("--cover", cover.toFixed(3));
-        // 카드가 자리에 멈추거나(sticky) 화면 가운데를 넘으면 대답이 물듭니다
-        if (rects[i].top <= stickTop + 4 || rects[i].top < vh * 0.4) {
-          setInked((prev) => (prev[i] ? prev : prev.map((v, k) => (k === i ? true : v))));
-        }
+      // 좌상단 내비게이터와 같은 기준: 칸의 윗변이 화면 가운데를 넘으면 그 질문
+      const line = window.innerHeight * 0.5;
+      let idx = -1;
+      segs.forEach((seg, i) => {
+        if (seg.getBoundingClientRect().top <= line) idx = i;
       });
+      setActive(idx);
     };
     const on = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -91,43 +94,89 @@ export function QaStack() {
     };
   }, []);
 
+  // 키보드로 보이지 않는 질문 안(3번의 링크)에 들어가면 그 질문 칸으로 이동해 보이게 합니다.
+  // (좌상단 점 버튼이 제목에 초점을 옮길 때는 이미 스크롤 중이므로 링크만 다룹니다)
+  const reveal = (e: React.FocusEvent, i: number) => {
+    if (i !== active && (e.target as HTMLElement).tagName === "A") segRefs.current[i]?.scrollIntoView({ block: "start" });
+  };
+
   return (
-    <section className="section qa-section" aria-labelledby="qa-title">
-      <div className="container">
-        <h2 id="qa-title" className="sr-only">
-          손님의 질문과 대답
-        </h2>
-        <ol ref={listRef} className="qa-stack">
-          {items.map((it, i) => (
-            <li
-              key={it.q}
-              className={`qa-card qa-card--${i + 1}`}
-              style={{ "--i": i } as React.CSSProperties}
-            >
-              <div className="qa-card__in">
-                <p className="qa-card__num" aria-hidden="true">
-                  {String(i + 1).padStart(2, "0")} <span>/ 03</span>
-                </p>
-                <h3 className="voice-q">&ldquo;{it.q}&rdquo;</h3>
-                <p className="qa__body measure">{it.body}</p>
-                <p className={`voice-a qa__answer ink-answer${inked[i] ? " is-inked" : ""}`}>
-                  <span className="qa__arrow" aria-hidden="true">
-                    →
+    <section className="qa-section" aria-labelledby="qa-title">
+      <h2 id="qa-title" className="sr-only">
+        손님의 질문과 대답
+      </h2>
+      <div className="qa-track" style={{ "--n": items.length } as React.CSSProperties}>
+        {items.map((it, i) => (
+          <div
+            key={it.q}
+            className="qa-seg"
+            aria-hidden="true"
+            style={{ "--i": i } as React.CSSProperties}
+            data-step="2"
+            data-step-label={it.q}
+            data-focus={`qa-q-${i + 1}`}
+            ref={(el) => {
+              segRefs.current[i] = el;
+            }}
+          />
+        ))}
+        <div className="qa-stage">
+          <ol className="qa-stage__list">
+            {items.map((it, i) => (
+              <li
+                key={it.q}
+                className={`qa-card${i === active ? " is-arrived" : ""}`}
+                aria-current={i === active ? "true" : undefined}
+                onFocus={(e) => reveal(e, i)}
+              >
+                <p className="qa-card__num">
+                  <span aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")} <span>/ 03</span>
                   </span>
-                  &ldquo;{it.a}&rdquo;
+                  <span className="qa-card__theme">
+                    <RiseWords text={it.theme} />
+                  </span>
+                </p>
+                <h3 id={`qa-q-${i + 1}`} className="voice-q">
+                  &ldquo;{it.q}&rdquo;
+                </h3>
+                <p className="qa__body measure">{it.body}</p>
+                <p className={`voice-a qa__answer ink-answer${i === active ? " is-inked" : ""}`}>
+                  <span className="rise-w" aria-hidden="true">
+                    <span className="qa__arrow" style={{ "--wi": 3 } as React.CSSProperties}>
+                      →
+                    </span>
+                  </span>
+                  <RiseWords text={`\u201c${it.a}\u201d`} from={4} />
                 </p>
                 {i === items.length - 1 && (
-                  <p style={{ marginTop: 28 }}>
+                  <p className="qa__more">
                     <Link href="/about" className="link">
                       만드는 사람 이야기 읽기
                     </Link>
                   </p>
                 )}
-              </div>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
+  );
+}
+
+/** 단어마다 가려 두었다가, 부모(.qa-card)가 나타나면 아래에서 떠오르게 나눕니다. from: 시작 순번(늦게 시작) */
+function RiseWords({ text, from = 0 }: { text: string; from?: number }) {
+  return (
+    <>
+      {text.split(" ").map((w, wi) => (
+        <span key={wi}>
+          {wi > 0 && " "}
+          <span className="rise-w">
+            <span style={{ "--wi": wi + from } as React.CSSProperties}>{w}</span>
+          </span>
+        </span>
+      ))}
+    </>
   );
 }

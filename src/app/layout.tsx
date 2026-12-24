@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./motion.css";
+import "./home.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BackToTop } from "@/components/BackToTop";
 import { RevealObserver } from "@/components/RevealObserver";
 import { site } from "@/content/site";
+
+const introScript = `(function(){var d=document.documentElement;d.classList.add("js");var seen=false;try{seen=sessionStorage.getItem("bf:intro")==="1"}catch(e){}var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;if(location.pathname==="/"&&!seen&&!reduce){d.classList.add("intro")}else{d.classList.add("hero-go")}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -29,8 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
-        {/* 스크립트가 켜진 경우에만 나타나기 효과를 위해 미리 숨깁니다 */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add(\"js\")" }} />
+        {/* 첫 화면이 그려지기 전에 정함: js(나타나기 효과용), intro(메인 첫 방문 인트로, 방문 중 한 번, 동작 줄이기면 생략), hero-go(인트로 없이 히어로 등장) */}
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
         <link rel="preconnect" href="https://hangeul.pstatic.net" crossOrigin="" />
         <link

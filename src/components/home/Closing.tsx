@@ -23,7 +23,7 @@ export function Closing() {
   const picked = worries.find((w) => w.id === worry);
 
   return (
-    <section className="section bg-green closing" aria-labelledby="closing-title">
+    <section className="section bg-green closing" aria-labelledby="closing-title" data-step="5" data-step-label="닫는 글">
       <div className="closing__sprout" data-reveal="play" aria-hidden="true">
         <LogoMark size={220} />
       </div>
