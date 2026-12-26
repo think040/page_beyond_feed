@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BlurIn } from "@/components/BlurIn";
+import { getActiveStep, isStepPlaying, subscribeFocus } from "@/lib/sectionFocus";
 
 type Qa = { theme: string; q: string; body: React.ReactNode; a: string };
 
@@ -13,9 +14,11 @@ const items: Qa[] = [
     body: (
       <>
         손님은 잘 모르는 곳에 마음을 열지 않습니다.
-        <br className="br-pc" /> 화려한 화면보다 <strong>
+        <br className="br-pc" /> 화려한 화면보다{" "}
+        <strong>
           <BlurIn text="분명한 한마디" />
-        </strong>를 먼저 건넵니다.
+        </strong>
+        를 먼저 건넵니다.
         <br className="br-pc" /> 사진과 움직임은 그 말을 돕는 만큼만 씁니다.
       </>
     ),
@@ -68,36 +71,28 @@ export function QaStack() {
   // -1: 아직 질문 섹션에 들어오지 않음(질문이 하나도 보이지 않음). 들어오는 순간 질문 1이 나타나며 재생됩니다.
   const [active, setActive] = useState(-1);
 
+  // 섹션 포커스 관리자(lib/sectionFocus.ts)를 따릅니다: 질문 칸이 포커스되면 그 질문,
+  // 포커스가 아래 섹션으로 나가도 질문 길이 보이는 동안은 그대로, 질문 칸이 모두 보이는 영역에서 나가면 -1(처음 모습).
   useEffect(() => {
     const segs = segRefs.current.filter(Boolean) as HTMLDivElement[];
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      // 좌상단 내비게이터와 같은 기준: 칸의 윗변이 화면 가운데를 넘으면 그 질문
-      const line = window.innerHeight * 0.5;
-      let idx = -1;
-      segs.forEach((seg, i) => {
-        if (seg.getBoundingClientRect().top <= line) idx = i;
-      });
-      setActive(idx);
+    const sync = () => {
+      const focus = getActiveStep();
+      const i = segs.indexOf(focus as HTMLDivElement);
+      if (i >= 0) return setActive(i);
+      // 포커스가 질문보다 위(여는 글)로 가면 바로 -1. 여는 글은 화면보다 짧아 무대가 아래에 걸려 보이므로,
+      // 보이는 동안 유지하면 돌아올 때 질문 1이 다시 재생되지 않습니다.
+      const above = !!focus && !!segs[0] && !!(segs[0].compareDocumentPosition(focus) & Node.DOCUMENT_POSITION_PRECEDING);
+      if (above || !segs.some((seg) => isStepPlaying(seg))) setActive(-1);
     };
-    const on = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
-    return () => {
-      window.removeEventListener("scroll", on);
-      window.removeEventListener("resize", on);
-      if (frame) cancelAnimationFrame(frame);
-    };
+    sync();
+    return subscribeFocus(sync);
   }, []);
 
   // 키보드로 보이지 않는 질문 안(3번의 링크)에 들어가면 그 질문 칸으로 이동해 보이게 합니다.
   // (좌상단 점 버튼이 제목에 초점을 옮길 때는 이미 스크롤 중이므로 링크만 다룹니다)
   const reveal = (e: React.FocusEvent, i: number) => {
-    if (i !== active && (e.target as HTMLElement).tagName === "A") segRefs.current[i]?.scrollIntoView({ block: "start" });
+    if (i !== active && (e.target as HTMLElement).tagName === "A")
+      segRefs.current[i]?.scrollIntoView({ block: "start" });
   };
 
   return (

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { commonIncludes, extraCosts, faqs, process, promises } from "@/content/site";
+import { extraCosts, faqs, process, promises } from "@/content/site";
 import { PageIntro } from "@/components/PageIntro";
 import { PageEnd } from "@/components/PageEnd";
 import { PriceCompare } from "@/components/price/PriceCompare";
@@ -7,14 +7,14 @@ import { Faq } from "@/components/Faq";
 
 export const metadata: Metadata = {
   title: "홈페이지 제작 가격, 피드너머",
-  description: "알리기, 신청받기, 판매하기. 필요한 만큼만 만듭니다.",
+  description: "공방은 알리기·신청받기·판매하기, 작은 브랜드는 소개하기·진열하기·판매하기. 필요한 만큼만 만듭니다.",
 };
 
 export default function PricePage() {
   return (
     <>
       <PageIntro question="나한테 맞고, 얼마지?" title="공방과 작은 가게에 맞춰, 필요한 만큼만 만듭니다.">
-        <p>범위의 이름은 기능이 아니라 사장님이 하려는 일로 지었습니다. 소개 한 장으로 시작해도 충분하고, 신청과 판매는 필요해질 때 더하면 됩니다.</p>
+        <p>범위의 이름은 기능이 아니라 사장님이 하려는 일로 지었습니다. 공방과 작은 브랜드는 하려는 일이 달라 범위도 따로 두었습니다. 소개 한 장으로 시작해도 충분하고, 나머지는 필요해질 때 더하면 됩니다.</p>
       </PageIntro>
 
       <section className="section bg-pale" style={{ paddingTop: 64 }} aria-labelledby="scopes-title">
@@ -23,14 +23,6 @@ export default function PricePage() {
             세 가지 범위
           </h2>
           <PriceCompare />
-          <div style={{ marginTop: 48 }} className="measure">
-            <p>
-              <strong>모든 범위에 들어가는 것:</strong> {commonIncludes.join(", ")}.
-            </p>
-            <p className="muted" style={{ marginTop: 12 }}>
-              온라인 클래스처럼 드문 기능은 따로 상의해 정합니다.
-            </p>
-          </div>
         </div>
       </section>
 

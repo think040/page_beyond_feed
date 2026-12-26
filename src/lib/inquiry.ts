@@ -5,7 +5,7 @@ export const contactMethods = [
 ] as const;
 
 export type ContactMethod = (typeof contactMethods)[number]["id"];
-export const scopeChoices = ["inform", "apply", "sell", "unsure"] as const;
+export const scopeChoices = ["inform", "apply", "sell", "story", "display", "shop", "unsure"] as const;
 export type ScopeChoice = (typeof scopeChoices)[number];
 
 export type InquiryInput = {

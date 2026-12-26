@@ -720,13 +720,13 @@ select {
 }
 
 /* ───────── 4. 해결 (좁은 칸 1 : 넓은 칸 2) ───────── */
+/* 테두리와 바탕은 칸마다 깔린 .duo__skin이 그립니다.
+   마지막 모습: 안쪽 테두리와 모서리가 없어져 두 칸이 상자 하나로 보임 */
 .duo {
   margin-top: 56px;
   display: grid;
   gap: 0;
-  border: 1px solid var(--line);
   border-radius: 8px;
-  overflow: hidden;
 }
 @media (min-width: 768px) {
   .duo {
@@ -734,10 +734,40 @@ select {
   }
 }
 .duo__cell {
+  position: relative;
+  isolation: isolate;
   padding: 28px 24px;
 }
-.duo__cell--insta {
+.duo__skin {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+.duo__cell--insta .duo__skin {
   background: #f6f7f5;
+  border-bottom-color: transparent;
+  border-radius: 8px 8px 0 0;
+}
+.duo__cell--home .duo__skin {
+  border-top-color: transparent;
+  border-radius: 0 0 8px 8px;
+}
+@media (min-width: 768px) {
+  .duo__cell--insta .duo__skin {
+    border-bottom-color: var(--line);
+    border-right-color: transparent;
+    border-radius: 8px 0 0 8px;
+  }
+  .duo__cell--home .duo__skin {
+    border-top-color: var(--line);
+    border-left-color: transparent;
+    border-radius: 0 8px 8px 0;
+  }
 }
 .duo__cell--home {
   min-height: 200px;
@@ -753,10 +783,6 @@ select {
 .duo__label {
   font-weight: 800;
   font-size: 20px;
-}
-.duo__arrow {
-  color: var(--gray-soft);
-  margin: 0 4px;
 }
 
 /* ───────── 5. 여는 글 ───────── */
@@ -866,7 +892,15 @@ select {
   }
 }
 .sample-frame__page.is-scrolling {
-  --shift: 1;
+  animation: sample-scroll 3.2s cubic-bezier(0.45, 0.05, 0.3, 1) both;
+}
+@keyframes sample-scroll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-55%);
+  }
 }
 .sample-meta {
   margin-top: 20px;
@@ -981,14 +1015,31 @@ select {
     gap: 64px;
   }
 }
+/* 세그먼트 스위치: 연두 배경 조각(.seg__thumb)이 고른 칸으로 미끄러져 옮겨 갑니다. 위치와 폭은 Segment가 잽니다. */
 .seg {
+  position: relative;
   display: inline-flex;
   padding: 4px;
   border-radius: 8px;
   background: var(--white);
   border: 1px solid var(--line);
 }
+.seg__thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--seg-w, 0px);
+  translate: var(--seg-x, 0px) 0;
+  border-radius: 5px;
+  background: var(--green);
+  pointer-events: none;
+}
+.seg.is-ready .seg__thumb {
+  transition: translate 0.35s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
 .seg__btn {
+  position: relative;
   min-height: 44px;
   min-width: 84px;
   padding: 0 16px;
@@ -999,14 +1050,49 @@ select {
   font-weight: 600;
   font-size: 16px;
   color: var(--gray-soft);
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform var(--t-press);
+  transition: color 0.25s var(--ease), transform var(--t-press);
 }
 .seg__btn:active {
   transform: translateY(2px);
 }
 .seg__btn[aria-checked="true"] {
-  background: var(--ink);
-  color: var(--white);
+  color: var(--ink);
+  font-weight: 800;
+}
+.seg--biz .seg__btn {
+  min-width: 112px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg.is-ready .seg__thumb {
+    transition: none;
+  }
+}
+
+/* 업종 전환: 바꾼 방향에서 짧게 밀려 들어오며 흐린 상태에서 나타납니다. 거리는 화면 여백보다 짧게(가로 스크롤 방지). */
+.scope-block {
+  margin-top: 32px;
+}
+.scope-lead {
+  margin-top: 24px;
+}
+.biz-in {
+  --biz-d: min(32px, calc(var(--gutter) - 4px));
+  animation: biz-in 0.4s var(--ease) both;
+}
+.biz-in--prev {
+  --biz-d: max(-32px, calc(4px - var(--gutter)));
+}
+@keyframes biz-in {
+  from {
+    opacity: 0;
+    translate: var(--biz-d) 0;
+    filter: blur(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .biz-in {
+    animation: none;
+  }
 }
 
 .scope-detail {
@@ -1473,6 +1559,22 @@ fieldset.field legend {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
+}
+/* 하고 싶은 일: 업종마다 한 줄 */
+.choice-group {
+  margin-top: 12px;
+}
+.choice-group__k {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gray-soft);
+}
+.choice-group .choice-row {
+  margin-top: 6px;
+}
+.choice-row--unsure {
+  margin-top: 16px;
 }
 .choice {
   position: relative;

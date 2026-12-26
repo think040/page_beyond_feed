@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useActiveStep } from "@/lib/sectionFocus";
 
 /**
  * 메인 페이지 좌상단 파트 내비게이터.
@@ -11,7 +12,13 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
  *
  * 하위 섹션마다 `data-step="파트 번호(1~5)"`와 `data-step-label="이름"`을 붙입니다(문서 순서대로).
  */
-export const chapters = ["홈페이지 필요성", "홈페이지 방향성", "홈페이지 결과물", "홈페이지 상품구성", "마무리"] as const;
+export const chapters = [
+  "홈페이지 필요성",
+  "홈페이지 방향성",
+  "홈페이지 결과물",
+  "홈페이지 상품구성",
+  "마무리",
+] as const;
 
 type Step = { el: HTMLElement; part: number; label: string };
 type Turn = { cur: number; prev: number | null; dir: "up" | "down"; key: number };
@@ -29,7 +36,6 @@ function naturalTop(el: HTMLElement) {
   if (sticky) el.style.position = "";
   return top;
 }
-
 
 export function SectionIndex() {
   const [steps, setSteps] = useState<Step[]>([]);
@@ -52,7 +58,9 @@ export function SectionIndex() {
     }
     return null;
   };
-  const press = useRef<{ x: number; y: number; t: number; dragged: boolean; wasOpen: boolean; touch: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; t: number; dragged: boolean; wasOpen: boolean; touch: boolean } | null>(
+    null,
+  );
 
   // ───────── 스크롤 위치 → 지금 섹션과 파트 ─────────
   useEffect(() => {
@@ -65,37 +73,25 @@ export function SectionIndex() {
     setSteps(list);
     // 메인 페이지에서만 섹션 단위 스크롤(scroll-snap)을 켭니다.
     document.documentElement.classList.add("home-snap");
-    let frame = 0;
-
-    const update = () => {
-      frame = 0;
-      const line = window.innerHeight * 0.5;
-      let idx = 0;
-      list.forEach((s, i) => {
-        if (s.el.getBoundingClientRect().top <= line) idx = i;
-      });
-      setActive(idx);
-      const part = list[idx].part;
-      if (part !== partRef.current) {
-        const prev = partRef.current;
-        partRef.current = part;
-        setTurn((t) => ({ cur: part, prev, dir: part > prev ? "up" : "down", key: t.key + 1 }));
-      }
-    };
-    const on = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
     setShown(true);
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
     return () => {
       document.documentElement.classList.remove("home-snap");
-      window.removeEventListener("scroll", on);
-      window.removeEventListener("resize", on);
-      if (frame) cancelAnimationFrame(frame);
     };
   }, []);
+
+  // 지금 섹션은 섹션 포커스 관리자(lib/sectionFocus.ts)의 판정을 그대로 씁니다(모션 재생과 같은 기준).
+  const focus = useActiveStep();
+  useEffect(() => {
+    if (!steps.length || focus.index < 0) return;
+    const idx = Math.min(focus.index, steps.length - 1);
+    setActive(idx);
+    const part = steps[idx].part;
+    if (part !== partRef.current) {
+      const prev = partRef.current;
+      partRef.current = part;
+      setTurn((t) => ({ cur: part, prev, dir: part > prev ? "up" : "down", key: t.key + 1 }));
+    }
+  }, [focus.index, steps]);
 
   // ───────── 이동 ─────────
   const goTo = useCallback(

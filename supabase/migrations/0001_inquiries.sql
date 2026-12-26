@@ -8,7 +8,7 @@ create table if not exists public.inquiries (
   consent         boolean not null check (consent = true),
   consent_at      timestamptz not null default now(),
   instagram       text check (instagram is null or char_length(instagram) <= 200),
-  scope           text check (scope is null or scope in ('inform', 'apply', 'sell', 'unsure')),
+  scope           text check (scope is null or scope in ('inform', 'apply', 'sell', 'story', 'display', 'shop', 'unsure')),
   hesitation      text check (hesitation is null or char_length(hesitation) <= 2000),
   source          text,
   -- 관리자 페이지(3차)에서 씁니다

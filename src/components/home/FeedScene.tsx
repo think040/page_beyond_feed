@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useOnceInView } from "@/lib/useInView";
+import { useSectionPlay } from "@/lib/sectionFocus";
 import { WeightWave } from "@/components/WeightWave";
 
 /**
@@ -10,8 +10,8 @@ import { WeightWave } from "@/components/WeightWave";
  * - 3번: 화면 전체가 연두 바탕인 고정 섹션입니다(3차 수정에서 기둥이 열리는 움직임을 뺌).
  */
 export function FeedScene() {
-  // 섹션에 들어오면(화면 아래 35% 선을 넘으면, 빠르게 지나쳐도) 한 번 재생합니다.
-  const [ref, seen] = useOnceInView<HTMLElement>("100000px 0px -35% 0px");
+  // 섹션 포커스를 받으면 재생하고, 보이는 영역에서 완전히 나가면 처음 모습으로 돌아갑니다(lib/sectionFocus.ts).
+  const [ref, seen] = useSectionPlay<HTMLElement>();
   return (
     <div className="feed-scene">
       <section
@@ -89,7 +89,16 @@ function LikeBar({ play }: { play: boolean }) {
   };
 
   useEffect(() => {
-    if (!play) return;
+    if (!play) {
+      // 화면 밖으로 나가면 처음 모습(128, 누르지 않음)으로 되돌려, 다시 들어오면 다시 쌓이게 합니다.
+      setLikes(128);
+      setLiked(false);
+      setPop(0);
+      setFloats([]);
+      setNoteOpen(false);
+      setOrderShake(false);
+      return;
+    }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setLikes((n) => n + AUTO_LIKES);
       setLiked(true);

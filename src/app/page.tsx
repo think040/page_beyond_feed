@@ -6,9 +6,11 @@ import { ScopePreview } from "@/components/home/ScopePreview";
 import { Closing } from "@/components/home/Closing";
 import { SampleFrame } from "@/components/SampleFrame";
 import { SectionIndex } from "@/components/home/SectionIndex";
+import { SectionFocus } from "@/components/home/SectionFocus";
 import { Intro } from "@/components/home/Intro";
 import { IntroReplay } from "@/components/home/IntroReplay";
 import { BlurIn } from "@/components/BlurIn";
+import { WeightWave } from "@/components/WeightWave";
 
 export default function HomePage() {
   return (
@@ -16,17 +18,21 @@ export default function HomePage() {
       {/* 좌상단 요약 타이틀 (01 홈페이지 필요성 … 05 마무리) */}
       <Intro />
       <SectionIndex />
+      {/* 섹션 포커스: 보이는 영역 가운데 선에 걸린 섹션 하나를 재생, 완전히 나가면 처음 모습으로 */}
+      <SectionFocus />
 
       {/* 1부. 왜 홈페이지가 필요한가 — 01 홈페이지 필요성 */}
 
       {/* 1. 첫 화면 */}
-      <section className="hero" aria-labelledby="hero-title" data-step="1" data-step-label="첫 화면">
+      {/* 첫 화면은 처음부터 재생 상태(is-focus)로 그립니다. 다시 재생은 섹션 포커스 관리자가 맡습니다. */}
+      <section className="hero is-focus" aria-labelledby="hero-title" data-step="1" data-step-label="첫 화면">
         <IntroReplay />
         <div className="container hero__content">
           <h1 id="hero-title" className="h-hero">
             <span className="hero__l1">인스타는 구경하는 곳,</span>
             <span className="hero__l2">
-              <BlurIn text="홈페이지" className="bi--hero" />는 <BlurIn text="결정" className="bi--hero" from={6} />하는 곳입니다.
+              <BlurIn text="홈페이지" className="bi--hero" hover="weight" />는{" "}
+              <BlurIn text="결정" className="bi--hero" from={6} hover="weight" />하는 곳입니다.
             </span>
           </h1>
           <p className="hero__sub measure">
@@ -53,20 +59,20 @@ export default function HomePage() {
           </h2>
           <div className="duo" data-reveal="play">
             <div className="duo__cell duo__cell--insta">
-              <p className="duo__label">인스타</p>
-              <p style={{ marginTop: 8 }}>손님을 데려오고,</p>
+              <span className="duo__skin" aria-hidden="true" />
+              <div className="duo__body">
+                <p className="duo__label">인스타</p>
+                <p style={{ marginTop: 8 }}>손님을 데려오고,</p>
+              </div>
             </div>
             <div className="duo__cell duo__cell--home">
-              <span className="duo__connector" aria-hidden="true">
-                <svg viewBox="0 0 64 16">
-                  <path d="M2 8 H58" pathLength={1} />
-                  <path d="M52 2 L60 8 L52 14" pathLength={1} />
-                </svg>
-              </span>
+              <span className="duo__skin" aria-hidden="true" />
               <p className="duo__label">
-홈페이지
+                <BlurIn text="홈페이지" className="bi--duo" />
               </p>
-              <p style={{ marginTop: 8 }}>그 손님을 맞이합니다.</p>
+              <p style={{ marginTop: 8 }}>
+                <mark className="hl hl--duo">그 손님을 맞이합니다.</mark>
+              </p>
               <div className="stack measure" style={{ marginTop: 32 }}>
                 <p>
                   이야기를 읽고, 가격을 보고, 바로 신청하는 곳.
@@ -92,7 +98,9 @@ export default function HomePage() {
               사장님의 손님은 이미 관심이 있습니다.
               <br className="br-pc" /> 다만 아직, 확신이 없을 뿐입니다.
             </p>
-            <p>피드너머는 그 마음이 녹는 순간을 만듭니다.</p>
+            <p>
+              피드너머는 그 <WeightWave text="마음이 녹는 순간" variant="strong" />을 만듭니다.
+            </p>
           </div>
         </div>
       </section>
@@ -112,7 +120,7 @@ export default function HomePage() {
           </p>
           <div className="samples">
             {samples.map((s, i) => (
-              <div key={s.id} className="sample-item" data-reveal style={{ transitionDelay: `${i * 120}ms` }}>
+              <div key={s.id} className="sample-item" data-reveal style={{ animationDelay: `${i * 120}ms` }}>
                 <SampleFrame sample={s}>
                 <div className="sample-meta">
                   <p>
@@ -137,14 +145,11 @@ export default function HomePage() {
       </section>
 
       {/* 추가 B. 제작 범위와 가격 — 04 홈페이지 상품구성 */}
-      <section className="section bg-pale" aria-labelledby="price-title" data-step="4" data-step-label="제작 범위와 가격">
+      <section className="section bg-pale price-section" aria-labelledby="price-title" data-step="4" data-step-label="제작 범위와 가격">
         <div className="container">
           <h2 id="price-title" className="h-section title-reveal" data-reveal>
             지금 필요한 만큼만 만듭니다.
           </h2>
-          <p className="measure" style={{ marginTop: 24 }}>
-            소개 한 장으로 시작해도 충분합니다. 신청과 판매는 필요해질 때 더하면 됩니다.
-          </p>
           <ScopePreview />
         </div>
       </section>

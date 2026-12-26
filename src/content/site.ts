@@ -30,7 +30,15 @@ export const site = {
   },
 } as const;
 
-export type ScopeId = "inform" | "apply" | "sell";
+/** 업종: 공방과 작은 브랜드는 하려는 일이 달라 범위를 따로 둡니다. */
+export type BizId = "craft" | "brand";
+
+export const bizes: { id: BizId; name: string }[] = [
+  { id: "craft", name: "공방" },
+  { id: "brand", name: "작은 브랜드" },
+];
+
+export type ScopeId = "inform" | "apply" | "sell" | "story" | "display" | "shop";
 
 export type Scope = {
   id: ScopeId;
@@ -42,7 +50,7 @@ export type Scope = {
   period: string;
 };
 
-export const scopes: Scope[] = [
+export const craftScopes: Scope[] = [
   {
     id: "inform",
     name: "알리기",
@@ -72,10 +80,62 @@ export const scopes: Scope[] = [
   },
 ];
 
+/** 작은 브랜드: 클래스 없이 물건을 만들어 파는 1~3인 브랜드(조명, 소품, 패션, 향, 식품 등) */
+export const brandScopes: Scope[] = [
+  {
+    id: "story",
+    name: "소개하기",
+    fit: "인스타 링크를 누른 손님에게 우리 브랜드가 어떤 곳인지 보여 주고 싶다",
+    size: "한 페이지",
+    includes: ["브랜드 이야기", "대표 상품", "구매처 연결", "문의 버튼"],
+    price: "[금액]부터",
+    period: "[기간]",
+  },
+  {
+    id: "display",
+    name: "진열하기",
+    fit: "상품이 늘어 '이거 얼마예요, 아직 있나요?' DM에 답하기 벅차다",
+    size: "여러 페이지",
+    includes: ["소개하기 전체", "상품 목록과 상세", "배송·교환 안내", "입점·협업 문의서"],
+    price: "[금액]부터",
+    period: "[기간]",
+  },
+  {
+    id: "shop",
+    name: "판매하기",
+    fit: "다른 쇼핑몰을 거치지 않고 내 홈페이지에서 바로 팔고 싶다",
+    size: "여러 페이지와 결제",
+    includes: ["진열하기 전체", "장바구니와 결제", "주문 확인", "품절 표시"],
+    price: "[금액]부터",
+    period: "[기간]",
+  },
+];
+
+export const scopeSets: Record<BizId, Scope[]> = { craft: craftScopes, brand: brandScopes };
+
+export const bizOf = (id: ScopeId): BizId => (craftScopes.some((s) => s.id === id) ? "craft" : "brand");
+
+/** 업종마다 바뀌는 문구 */
+export const bizCopy: Record<BizId, { lead: string; rare: string; pages: [string, string, string, string] }> = {
+  craft: {
+    lead: "소개 한 장으로 시작해도 충분합니다. 신청과 판매는 필요해질 때 더하면 됩니다.",
+    rare: "온라인 클래스처럼 드문 기능은 따로 상의해 정합니다.",
+    pages: ["소개", "클래스", "신청서", "결제"],
+  },
+  brand: {
+    lead: "소개 한 장으로 시작해도 충분합니다. 진열과 판매는 필요해질 때 더하면 됩니다.",
+    rare: "정기 구독, 해외 배송처럼 드문 기능은 따로 상의해 정합니다.",
+    pages: ["소개", "상품", "문의", "결제"],
+  },
+};
+
 export const scopeLabel: Record<ScopeId | "unsure", string> = {
   inform: "알리기",
   apply: "신청받기",
   sell: "판매하기",
+  story: "소개하기",
+  display: "진열하기",
+  shop: "판매하기",
   unsure: "아직 모르겠어요",
 };
 

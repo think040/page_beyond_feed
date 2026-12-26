@@ -29,6 +29,9 @@ export function Intro() {
       const html = document.documentElement;
       html.classList.remove("intro-leaving");
       html.classList.add("intro");
+      // 첫 화면을 처음 모습으로 되돌려 두고(인트로 화면이 덮고 있어 보이지 않음), 인트로가 사라질 때
+      // finish()가 hero-go를 다시 붙여 첫 로딩 때처럼 히어로 등장·블러 인이 재생되게 합니다.
+      html.classList.remove("hero-go");
       setRun((r) => r + 1);
     };
     window.addEventListener(REPLAY_EVENT, onReplay);
@@ -48,7 +51,7 @@ export function Intro() {
         sessionStorage.setItem("bf:intro", "1");
       } catch {}
       html.classList.add("intro-leaving");
-      // 인트로가 사라지기 시작할 때 히어로가 올라오기 시작합니다(다시 보기 때는 이미 떠 있음).
+      // 인트로가 사라지기 시작할 때 히어로가 올라오기 시작합니다(다시 보기 때도 처음부터 다시).
       html.classList.add("hero-go");
       timers.push(
         window.setTimeout(() => {

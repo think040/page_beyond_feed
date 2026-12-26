@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Sample } from "@/content/site";
-import { useOnceInView } from "@/lib/useInView";
+import { useSectionPlay } from "@/lib/sectionFocus";
 
 /**
  * 사례 화면. PC는 마우스를 올리면, 휴대폰은 스크롤해서 화면 가운데에 오면
@@ -11,7 +11,8 @@ import { useOnceInView } from "@/lib/useInView";
  * 화면 사진이 준비되면 public/work/{id}.png 로 넣고 `image`를 넘기면 모형 대신 사진이 나옵니다.
  */
 export function SampleFrame({ sample, image, children }: { sample: Sample; image?: string; children?: React.ReactNode }) {
-  const [ref, seen] = useOnceInView<HTMLAnchorElement>("100000px 0px -35% 0px");
+  // 메인: 섹션 포커스를 받으면 내려가고, 섹션이 보이는 영역에서 나가면 위로 되돌림. /work: 화면 가운데에 오면 한 번.
+  const [ref, seen] = useSectionPlay<HTMLAnchorElement>();
   const [touch, setTouch] = useState(false);
 
   useEffect(() => {

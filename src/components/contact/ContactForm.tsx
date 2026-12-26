@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { scopeLabel, site, worries } from "@/content/site";
+import { bizes, scopeLabel, scopeSets, site, worries } from "@/content/site";
 import { handoff } from "@/lib/handoff";
 import {
   contactMethods,
@@ -38,7 +38,7 @@ export function ContactForm() {
   // 메인·가격 페이지에서 고른 값을 미리 채웁니다.
   useEffect(() => {
     const s = handoff.getScope();
-    if (s) setScope(s);
+    if (s && scopeChoices.includes(s)) setScope(s);
     const w = worries.find((x) => x.id === handoff.getWorry());
     if (w?.prefill) setHesitation((prev) => prev || w.prefill);
   }, []);
@@ -62,7 +62,16 @@ export function ContactForm() {
       const res = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, contactMethod: method, contactValue, consent, instagram, scope, hesitation, website }),
+        body: JSON.stringify({
+          name,
+          contactMethod: method,
+          contactValue,
+          consent,
+          instagram,
+          scope,
+          hesitation,
+          website,
+        }),
       });
       if (!res.ok) throw new Error(String(res.status));
       setStatus("done");
@@ -218,13 +227,40 @@ export function ContactForm() {
         <legend className="field__label">
           하고 싶은 일<span className="field__opt">선택</span>
         </legend>
-        <div className="choice-row">
-          {scopeChoices.map((id) => (
-            <label className="choice" key={id}>
-              <input type="radio" name="scope" value={id} checked={scope === id} onChange={() => setScope(id)} />
-              <span>{scopeLabel[id]}</span>
-            </label>
-          ))}
+        {/* 업종마다 한 줄. 이름이 같은 '판매하기'도 업종이 달라 따로 고릅니다. */}
+        {bizes.map((b) => (
+          <div className="choice-group" key={b.id}>
+            <span className="choice-group__k" aria-hidden="true">
+              {b.name}
+            </span>
+            <div className="choice-row">
+              {scopeSets[b.id].map(({ id }) => (
+                <label className="choice" key={id}>
+                  <input
+                    type="radio"
+                    name="scope"
+                    value={id}
+                    checked={scope === id}
+                    onChange={() => setScope(id)}
+                    aria-label={`${b.name} ${scopeLabel[id]}`}
+                  />
+                  <span>{scopeLabel[id]}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="choice-row choice-row--unsure">
+          <label className="choice">
+            <input
+              type="radio"
+              name="scope"
+              value="unsure"
+              checked={scope === "unsure"}
+              onChange={() => setScope("unsure")}
+            />
+            <span>{scopeLabel.unsure}</span>
+          </label>
         </div>
       </fieldset>
 
@@ -295,7 +331,14 @@ export function ContactForm() {
       {/* 스팸 방지 숨은 칸 */}
       <div className="hp" aria-hidden="true">
         <label htmlFor="f-website">웹사이트</label>
-        <input id="f-website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+        <input
+          id="f-website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
       </div>
 
       <div className="form__submit">

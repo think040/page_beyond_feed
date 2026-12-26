@@ -71,21 +71,36 @@
 }
 
 /* ───────── 나타나기 (스크립트가 켜진 경우에만) ───────── */
+/* 다시 재생(메인 페이지)을 위해 트랜지션이 아니라 애니메이션: is-in이 빠지면 바로 처음 모습, 붙으면 처음부터 */
 .js [data-reveal="true"] {
   opacity: 0;
   translate: 0 18px;
-  transition:
-    opacity 0.7s var(--ease),
-    translate 0.7s var(--ease);
 }
 .js [data-reveal="true"].is-in {
-  opacity: 1;
-  translate: 0 0;
+  animation: reveal-up 0.7s var(--ease) both;
+}
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 /* 'play' 모드: 자리를 옮기지 않고, 화면에 들어오면 안쪽 애니메이션만 시작 */
 .js [data-reveal]:not(.is-in),
 .js [data-reveal]:not(.is-in) * {
   animation-play-state: paused !important;
+}
+/* 메인 페이지 다시 재생: 처음 모습으로 되돌리는 한순간만 움직임을 끔 (lib/replay.ts) */
+.is-reset,
+.is-reset *,
+.is-reset *::before,
+.is-reset *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* ───────── 스크롤 진행 띠 (메인, 상단 메뉴 바로 아래) ───────── */
@@ -242,74 +257,41 @@
   border-color: var(--ink);
 }
 
-/* ───────── 4. 해결: 인스타 → 홈페이지 잇는 선이 그려짐 ───────── */
-.duo__cell--home {
-  position: relative;
-}
-.duo__connector {
-  position: absolute;
-  z-index: 1;
-  width: 64px;
-  height: 16px;
-  left: -32px;
-  top: 28px;
-  translate: 0 -50%;
-}
-@media (min-width: 768px) {
-  .duo__connector {
-    top: 56px;
-  }
-}
-@media (max-width: 767px) {
-  .duo__connector {
-    left: calc(100% - 72px);
-    top: -1px;
-    rotate: 90deg;
-    translate: -24px -50%;
-  }
-}
-.duo__connector svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.duo__connector path {
-  fill: none;
-  stroke: var(--green-deep);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.6s var(--ease) 0.2s;
-}
-.duo__connector path + path {
-  transition-delay: 0.75s;
-  transition-duration: 0.3s;
-}
-.js .duo:not(.is-in) .duo__connector path {
-  stroke-dashoffset: 1;
-}
-.duo__cell--home .duo__label {
-  transition: color 0.5s var(--ease) 0.9s;
-}
-.js .duo:not(.is-in) .duo__cell--home .duo__label {
-  color: var(--gray-soft);
-}
-
 /* ───────── 5. 여는 글: 망설임은 흐려지고, 결정은 진해짐 ───────── */
-.prelude__voice .faint {
-  transition: opacity 0.8s var(--ease);
-}
 .prelude__voice .decide {
   color: var(--ink);
-  transition: color 0.8s var(--ease) 0.6s;
+}
+.js .prelude__voice .decide {
+  color: var(--gray-soft);
 }
 .js .prelude__voice.is-in .faint {
-  opacity: 0.55;
+  animation: prelude-faint 0.8s var(--ease) both;
 }
-.js .prelude__voice:not(.is-in) .decide {
-  color: var(--gray-soft);
+.js .prelude__voice.is-in .decide {
+  animation: prelude-decide 0.8s var(--ease) 0.6s both;
+}
+@keyframes prelude-faint {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes prelude-decide {
+  from {
+    color: var(--gray-soft);
+  }
+  to {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .prelude__voice .faint {
+    opacity: 0.55;
+    animation: none;
+  }
+  .js .prelude__voice .decide {
+    color: var(--ink);
+    animation: none;
+  }
 }
 
 /* ───────── 6~8. 질문과 대답: 번호 글자 (배치·크로스페이드는 home.css) ───────── */
@@ -427,9 +409,11 @@
 
 /* ───────── 동작 줄이기 ───────── */
 @media (prefers-reduced-motion: reduce) {
-  .js [data-reveal="true"] {
+  .js [data-reveal="true"],
+  .js [data-reveal="true"].is-in {
     opacity: 1;
     translate: none;
+    animation: none;
   }
   .qa-card {
     --cover: 0 !important;
