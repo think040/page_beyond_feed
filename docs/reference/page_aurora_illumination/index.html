@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LYSBO 뤼스보 | 혼자 일하는 공간을 위한 조명</title>
+<meta name="description" content="1인 사업가의 작은 작업실에 오로라와 모닥불의 빛을 설계하고, 만들고, 설치합니다.">
+<meta name="theme-color" content="#071224">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23071224'/%3E%3Cpath d='M6 17 16 8l10 9v8H6z' fill='none' stroke='%2374f0bb' stroke-width='2'/%3E%3Crect x='13' y='18' width='6' height='5' fill='%23ff9d52'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@300;400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ───────── 토큰 ─────────
+   --m : 0 = 집중(오로라), 1 = 휴식(모닥불). JS가 이 값 하나만 바꾸면 페이지 전체 빛이 바뀐다. */
+/* 색을 한 번만 계산해 물려주도록 등록: 모드 전환이 가벼워진다 */
+@property --glow{syntax:'<color>';inherits:true;initial-value:#74f0bb}
+@property --glow2{syntax:'<color>';inherits:true;initial-value:#8d7df0}
+:root{
+  --m:0;
+  --ring:1; /* 모드 전환 진행률 0→1 */
+  --night:#071224;
+  --deep:#030a17;
+  --fjord:#12263f;
+  --snow:#eaf2f5;
+  --mist:#9db1c2;
+  --aurora:#74f0bb;
+  --violet:#8d7df0;
+  --ember:#ff9d52;
+  --coal:#e0502f;
+  --display:"Hahmlet","Nanum Myeongjo",serif;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --gutter:max(clamp(1.25rem,5vw,5.5rem),env(safe-area-inset-left),env(safe-area-inset-right));
+  --breath:clamp(7rem,20vh,13rem);
+}
+/* .zone = 빛을 따로 받는 구역(헤더, 각 섹션, 푸터). 화면에 보이는 구역만 다시 칠한다 */
+:root,.zone{
+  --glow:color-mix(in oklab,var(--aurora),var(--ember) calc(var(--m)*100%));
+  --glow2:color-mix(in oklab,var(--violet),var(--coal) calc(var(--m)*100%));
+}
+*{box-sizing:border-box;margin:0}
+html{overflow-anchor:none;overflow-x:clip;background:var(--deep);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font:400 1.0625rem/1.75 var(--body);color:var(--snow);word-break:keep-all;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:var(--display);font-weight:300;letter-spacing:-.035em;line-height:1.24;text-wrap:balance}
+h1{font-size:clamp(2.7rem,6.3vw,6.2rem);line-height:1.16}
+h2{font-size:clamp(2.1rem,4.6vw,4.3rem)}
+h2:focus{outline:0}
+p{max-width:34em;text-wrap:pretty}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--glow);outline-offset:4px;border-radius:6px}
+.soft{color:var(--mist)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ───────── 레이어: 하늘(0) < 드론쇼 캔버스(1) < 콘텐츠(2) < 헤더(10) ───────── */
+#swarm{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.solid{position:relative;z-index:2;background:var(--deep)}
+.solid::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:22vh;background:linear-gradient(to top,var(--deep),transparent);pointer-events:none}
+.solid + .solid::before{display:none}
+
+/* ───────── 헤더 + 내비게이션 ─────────
+   nav 하나를 넓은 화면에서는 한 줄 메뉴, 좁은 화면에서는 전체 화면 메뉴로 쓴다. */
+.top{position:fixed;inset:0 0 auto;z-index:10;display:flex;align-items:center;gap:clamp(.5rem,1.6vw,1.4rem);padding:calc(1rem + env(safe-area-inset-top)) var(--gutter) 1rem;
+  background:linear-gradient(rgb(3 10 23/.97) 60%,rgb(3 10 23/.8))}
+.brand{font:400 1.45rem/1 var(--display);letter-spacing:.02em;text-decoration:none;margin-right:auto;padding:.75rem 0}
+.top button{min-width:44px;min-height:44px;padding:0 .5rem;display:flex;align-items:center;gap:.6rem;font-size:.95rem;white-space:nowrap}
+/* 오로라 ↔ 불꽃 아이콘과 원형 진행 링 */
+.ico{position:relative;display:grid;place-items:center;flex:none;width:1.35rem;height:1.35rem}
+.ico svg{grid-area:1/1;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top #flip{min-height:46px;padding:0 1.05rem 0 .3rem;gap:.55rem;border-radius:99px;background:linear-gradient(100deg,color-mix(in srgb,var(--glow) 24%,#0a1729),#0a1729 75%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--glow) 38%,transparent),0 0 24px -8px var(--glow);transition:box-shadow .3s,scale .15s}
+.top #flip:hover{box-shadow:inset 0 0 0 1px var(--glow),0 0 30px -4px var(--glow)}
+.top #flip:active{scale:.96}
+#flip .ico{width:38px;height:38px;color:color-mix(in srgb,var(--glow) 65%,#fff)}
+#flip .ico svg{width:20px;height:20px}
+#flip .ico::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--glow) calc(var(--ring)*1turn),rgb(157 177 194/.22) 0);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.4px));opacity:.6;transition:opacity .5s}
+.switching #flip .ico::before{opacity:1;filter:drop-shadow(0 0 5px var(--glow));transition:none}
+#flip .ico{--mid:calc(min(var(--m),1 - var(--m))*2)}
+#flip .cold{opacity:min(1,calc(1.7 - var(--m)*1.7));transform:translate(calc(var(--mid)*-4px),calc(var(--mid)*-3px)) scale(calc(1 - var(--mid)*.3))}
+#flip .hot{opacity:min(1,calc(var(--m)*1.7));transform:translate(calc(var(--mid)*5px),calc(var(--mid)*4px)) scale(calc(1 - var(--mid)*.3))}
+.top .talk{min-height:44px;display:flex;align-items:center;padding:0 1.15rem;border-radius:99px;border:1px solid color-mix(in srgb,var(--glow) 60%,transparent);text-decoration:none;font-size:.95rem;white-space:nowrap;transition:background .3s,color .3s}
+.top .talk:hover{background:color-mix(in srgb,var(--glow) 18%,transparent)}
+.top .talk[aria-current]{background:var(--glow);color:#04121a}
+.top [hidden]{display:none}
+.nav,.nav .tools{display:flex;align-items:center}
+.nav{gap:clamp(.5rem,1.6vw,1.6rem)}
+.nav ul{position:relative;display:flex;list-style:none;padding:0;gap:clamp(.2rem,1vw,1rem)}
+.nav li a{display:flex;align-items:center;min-height:44px;padding:0 .6rem;font-size:.95rem;color:var(--mist);text-decoration:none;white-space:nowrap;transition:color .4s}
+.nav li a:hover,.nav li a[aria-current]{color:var(--snow)}
+.rail{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgb(157 177 194/.2);pointer-events:none}
+.rail::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--glow2),var(--glow));transform:scaleX(var(--pg,0));transform-origin:left}
+.rail::after{content:"";position:absolute;top:-1px;left:calc(var(--pg,0)*100%);width:26px;height:4px;margin-left:-26px;border-radius:4px;background:color-mix(in srgb,var(--glow) 45%,#fff);box-shadow:0 0 16px 4px var(--glow),0 -8px 26px 3px color-mix(in srgb,var(--glow) 45%,transparent);opacity:min(1,calc(var(--pg,0)*60))}
+#burger{display:none;justify-content:center;margin-right:-.6rem}
+#burger i{position:relative;width:24px;height:14px}
+#burger i::before,#burger i::after{content:"";position:absolute;left:0;right:0;height:2px;border-radius:2px;background:var(--snow);transition:translate .35s,rotate .35s,background .35s}
+#burger i::before{top:0}#burger i::after{bottom:0}
+#burger[aria-expanded=true] i::before{translate:0 6px;rotate:45deg;background:var(--glow)}
+#burger[aria-expanded=true] i::after{translate:0 -6px;rotate:-45deg;background:var(--glow)}
+@media (max-width:1099px){
+  #burger{display:flex}
+  .nav{position:fixed;inset:0;z-index:-1;flex-direction:column;align-items:stretch;justify-content:safe center;gap:1.6rem;overflow-y:auto;overscroll-behavior:contain;
+    padding:calc(5.5rem + env(safe-area-inset-top)) var(--gutter) calc(1.5rem + env(safe-area-inset-bottom));
+    background:radial-gradient(90% 60% at 80% 100%,color-mix(in oklab,var(--glow2) 24%,transparent),transparent),var(--deep);visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s}
+  .nav.open{visibility:visible;opacity:1;transition:opacity .35s}
+  .nav ul{flex-direction:column;gap:0}
+  .nav li a{min-height:3.6rem;padding:0;gap:1.1rem;font:300 clamp(1.6rem,6.6vw,2.4rem)/1.3 var(--display);letter-spacing:-.03em;color:var(--snow)}
+  .nav li a::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:#33495f;flex:none;transition:background .4s,box-shadow .4s}
+  .nav li a[aria-current]::before,.nav li a:active::before{background:var(--glow);box-shadow:0 0 18px 5px var(--glow)}
+  .nav.open li a{animation:ignite .7s both;animation-delay:calc(var(--i)*85ms + 80ms)}
+  .nav .tools{gap:.8rem;flex-wrap:wrap}
+  .nav .tools #mute{min-height:48px;padding:0 1.2rem;border-radius:99px;background:#12263f}
+  .menu-open,.menu-open body{overflow:hidden}
+}
+@keyframes ignite{0%{opacity:0;text-shadow:none}35%{opacity:.75;text-shadow:0 0 34px var(--glow)}50%{opacity:.35}100%{opacity:1;text-shadow:0 0 0 transparent}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:3.5rem;padding:0 2rem;border-radius:99px;background:var(--glow);color:#04121a;font-weight:600;text-decoration:none;
+  box-shadow:0 0 0 0 var(--glow),0 0 50px -8px var(--glow);transition:box-shadow .4s,transform .2s}
+.btn:hover{box-shadow:0 0 0 6px color-mix(in srgb,var(--glow) 22%,transparent),0 0 80px 0 var(--glow)}
+.btn:active{transform:scale(.97)}
+.link{display:inline-flex;align-items:center;min-height:3.5rem;padding:0 .4rem;text-underline-offset:.4em;text-decoration-color:var(--glow)}
+
+/* ───────── 히어로 ───────── */
+.hero{position:relative;height:100svh;min-height:620px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.hero:active{cursor:grabbing}
+.sky{position:absolute;inset:0;z-index:0;overflow:hidden;background:
+  radial-gradient(70% 55% at 72% 38%,color-mix(in oklab,var(--glow2) 26%,transparent),transparent 70%),
+  linear-gradient(var(--deep),var(--night) 45%,#123049 var(--hz,76%),#081a2c var(--hz,76%),var(--deep))}
+.sky svg{position:absolute;left:0;width:100%;height:20vh;bottom:calc(100% - var(--hz,76%) - 1px)}
+.hero .copy{position:absolute;z-index:2;left:var(--gutter);bottom:clamp(6.5rem,15vh,9.5rem);pointer-events:none;text-shadow:0 0 40px var(--deep)}
+.hero .copy p{margin:1.4rem 0 2rem;max-width:25em}
+.hero .copy a{pointer-events:auto}
+.acts{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;align-items:center}
+.shapes{position:absolute;z-index:2;left:var(--gutter);right:var(--gutter);bottom:1.6rem;display:flex;gap:clamp(.2rem,2vw,1.6rem);padding:0;list-style:none}
+.shapes button{position:relative;min-width:44px;min-height:44px;padding:0 .35rem;font-size:.95rem;color:var(--mist);transition:color .3s}
+.shapes button::after{content:"";position:absolute;left:.35rem;right:.35rem;bottom:.35rem;height:2px;background:var(--glow);transform:scaleX(var(--p,0));transform-origin:left;box-shadow:0 0 10px var(--glow)}
+.shapes button:hover,.shapes [aria-current=true]{color:var(--snow)}
+
+/* ───────── 여백과 한 문장 ───────── */
+.quiet{position:relative;z-index:2;min-height:150vh;display:grid;align-items:center;padding:var(--breath) var(--gutter)}
+.quiet.short{min-height:115vh}
+.lit{font:300 clamp(1.9rem,4.3vw,3.9rem)/1.55 var(--display);letter-spacing:-.03em;max-width:17em}
+.lit.mid{margin-left:auto;max-width:12em}
+.lit span{opacity:var(--o,.14);text-shadow:0 0 calc(var(--h,0)*38px) var(--glow)}
+
+/* ───────── 집중 / 휴식 ───────── */
+.mode{padding-top:var(--breath)}
+.mode .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:1.5rem 4rem;padding:0 var(--gutter) clamp(2.5rem,6vh,4.5rem)}
+.says{display:grid;min-width:min(20em,100%)}
+.says p{grid-area:1/1}
+.says p{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.says[data-s=focus] p:nth-child(1),.says[data-s=custom] p:nth-child(2),.says[data-s=rest] p:nth-child(3){opacity:1;visibility:visible;transition:opacity .4s}
+.room{position:relative;height:min(92svh,62vw);min-height:520px;overflow:hidden;background:#02060d}
+.room canvas,.room>svg{position:absolute;inset:0;width:100%;height:100%}
+/* 0이 되지 않게 해서 두 빛을 미리 그려 둔다: 첫 전환 때 멈칫하지 않는다 */
+.room .cool{opacity:max(.004,calc(1 - var(--m)))}
+.room .warm{opacity:max(.004,var(--m))}
+.room .wall{fill:color-mix(in oklab,#0c1c2f,#2a1710 calc(var(--m)*100%))}
+.room .plank{stroke:color-mix(in oklab,#152b43,#3d2316 calc(var(--m)*100%))}
+.room .wood{fill:color-mix(in oklab,#1c3047,#5b3520 calc(var(--m)*100%))}
+.room .wood2{fill:color-mix(in oklab,#13233a,#3f2417 calc(var(--m)*100%))}
+.room .dark{fill:color-mix(in oklab,#060d18,#120a08 calc(var(--m)*100%))}
+.room .frame{fill:none;stroke:color-mix(in oklab,#24405c,#6b4027 calc(var(--m)*100%))}
+.room .floor{fill:color-mix(in oklab,#091627,#1f110b calc(var(--m)*100%))}
+.dimmer{position:absolute;left:50%;bottom:clamp(1.2rem,4vh,2.8rem);translate:-50%;width:min(31rem,calc(100% - 2.5rem));display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.4rem;padding:.5rem;border-radius:99px;background:rgb(3 10 23/.78);backdrop-filter:blur(14px)}
+.dimmer button{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:0 1.1rem;font-weight:500;color:var(--mist);transition:color .3s;border-radius:99px}
+.dimmer button[aria-pressed=true]{color:var(--snow);background:color-mix(in srgb,var(--glow) 17%,transparent)}
+.dimmer button[aria-pressed=true] .ico{color:var(--glow);filter:drop-shadow(0 0 7px var(--glow))}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;cursor:grab;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:var(--track,linear-gradient(90deg,var(--aurora),#e8d58b,var(--ember)))}
+input[type=range]::-moz-range-track{height:8px;border-radius:9px;background:var(--track,linear-gradient(90deg,var(--aurora),#e8d58b,var(--ember)))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--snow);border:0;box-shadow:0 0 28px 6px var(--tg,var(--glow))}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--snow);border:0;box-shadow:0 0 28px 6px var(--tg,var(--glow))}
+
+/* 손잡이 둘레의 진행 링 */
+#dim{height:48px;--thumb:radial-gradient(circle,var(--snow) 0 12px,#071224 13px 17.5px,transparent 18.5px),conic-gradient(var(--glow) calc(var(--ring)*1turn),#33495f 0)}
+#dim::-webkit-slider-thumb{width:44px;height:44px;margin-top:-18px;background:var(--thumb)}
+#dim::-moz-range-thumb{width:44px;height:44px;background:var(--thumb)}
+
+/* ───────── 탈부착 조명 + 앱 ───────── */
+.attach{padding:var(--breath) var(--gutter)}
+.attach .head{max-width:46rem;margin-bottom:clamp(2.5rem,7vh,5rem)}
+.attach .head p,.desk .head p{margin-top:1.3rem}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 18.5rem;gap:clamp(1.5rem,4vw,4rem);align-items:center}
+.wallset{position:relative;aspect-ratio:10/7.4;border-radius:14px;overflow:hidden;background:#060f1d;user-select:none;-webkit-user-select:none}
+.wallset>svg{position:absolute;inset:0;width:100%;height:100%}
+.slot{position:absolute;width:3.4%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:1.5px dashed rgb(157 177 194/.55);transition:opacity .3s,scale .3s}
+.slot.full{opacity:0}
+.slot.near{scale:1.9;border-color:var(--snow)}
+.lamp{--lc:color-mix(in oklab,var(--aurora),var(--ember) calc(var(--c)*100%));position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);translate:-50% -50%;width:max(48px,9%);height:48px;padding:0;display:grid;place-items:center;touch-action:none;cursor:grab;transition:left .45s cubic-bezier(.2,1.5,.4,1),top .45s cubic-bezier(.2,1.5,.4,1)}
+.lamp.drag{transition:none;cursor:grabbing;z-index:5}
+.lamp i{position:relative;display:block;background:#8ea3b8;transition:background .4s,box-shadow .4s}
+.lamp[data-k=line] i{width:100%;height:9px;border-radius:9px}
+.lamp[data-k=line]{width:20%}
+.lamp[data-k=puck] i{width:34px;height:14px;border-radius:4px 4px 14px 14px}
+.lamp[data-k=orb] i{width:36px;height:36px;border-radius:50%}
+.lamp[data-k=tube] i{width:9px;height:46px;border-radius:9px}
+.lamp.on i{background:color-mix(in srgb,var(--lc) 45%,#fff);box-shadow:0 0 calc(10px + var(--b)*34px) calc(var(--b)*9px) var(--lc)}
+.halo{position:absolute;width:85%;aspect-ratio:1;left:calc(var(--x)*1%);top:calc(var(--y)*1%);translate:-50% -50%;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .5s;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--lc) 62%,transparent),color-mix(in srgb,var(--lc) 20%,transparent) 42%,transparent)}
+.halo.on{opacity:calc(var(--b)*.85)}
+.lamp[aria-pressed=true]::after{content:"";position:absolute;inset:-4px;border-radius:14px;border:1.5px solid rgb(234 242 245/.65)}
+.tray{position:absolute;left:4%;right:4%;bottom:2.5%;height:14%;border-radius:12px;background:rgb(27 48 73/.85)}
+.phone{border-radius:38px;padding:1.9rem 1.3rem 1.6rem;background:#0c1a2d;border:7px solid #22354b;box-shadow:0 0 90px -30px var(--glow)}
+.phone h3{font:500 1.15rem/1.4 var(--body);margin-bottom:.8rem}
+.phone ul{list-style:none;padding:0;margin-bottom:1.3rem}
+.phone li button{display:flex;align-items:center;width:100%;min-height:50px;gap:.75rem;padding:0 .7rem;border-radius:12px;text-align:left}
+.phone li button[aria-pressed=true]{background:#1b3049}
+.phone li small{margin-left:auto;font-size:.82rem;color:var(--mist)}
+.phone li i{--lc:color-mix(in oklab,var(--aurora),var(--ember) calc(var(--c)*100%));width:.75rem;height:.75rem;border-radius:50%;background:#3b4c5f}
+.phone li i.on{background:var(--lc);box-shadow:0 0 12px var(--lc)}
+.phone label{display:block;font-size:.92rem;color:var(--mist);margin-top:.4rem}
+
+/* ───────── 음악 ───────── */
+.music{height:112svh;min-height:680px;overflow:hidden}
+.music canvas{position:absolute;inset:0;width:100%;height:100%}
+.music .head{position:absolute;left:var(--gutter);top:clamp(5rem,13vh,8rem)}
+.music .head p{margin-top:1.1rem;max-width:22em}
+.player{position:absolute;left:var(--gutter);right:var(--gutter);bottom:clamp(2rem,7vh,4.5rem);display:flex;align-items:center;flex-wrap:wrap;gap:1rem 2rem}
+#play{width:5.5rem;height:5.5rem;border-radius:50%;display:grid;place-items:center;background:var(--glow);color:#04121a;box-shadow:0 0 calc(40px + var(--beat,0)*90px) calc(var(--beat,0)*14px) var(--glow)}
+#play svg{width:2rem;height:2rem;fill:currentColor}
+#play .pause,#play.on .go{display:none}
+#play.on .pause{display:block}
+.tracks{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem}
+.tracks button{min-height:44px;padding:0 .2rem;color:var(--mist);border-bottom:2px solid transparent}
+.tracks [aria-pressed=true]{color:var(--snow);border-color:var(--glow)}
+
+/* ───────── 데스크테리어 ───────── */
+.desk{padding:var(--breath) 0;overflow-x:clip}
+.desk .head{padding:0 var(--gutter);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:1.6rem 3rem;margin-bottom:clamp(2rem,6vh,4rem)}
+.finish{display:flex;gap:.3rem}
+.finish button{min-height:48px;padding:0 1rem;display:flex;align-items:center;gap:.6rem;color:var(--mist);border-radius:99px}
+.finish button i{width:1.35rem;height:1.35rem;border-radius:50%;background:var(--sw);border:1px solid rgb(234 242 245/.4)}
+.finish [aria-pressed=true]{color:var(--snow);background:#12263f}
+.flat{display:block;width:100%;height:auto;clip-path:inset(0 0 2px)}
+.flat *{transition:fill 1s,stroke 1s}
+.flat{--top:#6b452b;--grain:#7d5538;--mat:#2c3a36;--obj:#d8c6a8;--key:#efe3cd;--ink:#4b3222}
+.flat[data-f=black]{--top:#14191f;--grain:#1d242c;--mat:#262e37;--obj:#38424e;--key:#4b5764;--ink:#10151b}
+.flat[data-f=white]{--top:#aeb8bf;--grain:#a3aeb6;--mat:#d6dcdf;--obj:#eff2f3;--key:#ffffff;--ink:#8593a0}
+
+/* ───────── 과정 ───────── */
+.steps{padding:clamp(3rem,8vh,6rem) var(--gutter) var(--breath)}
+.steps ol{--f:0;list-style:none;padding:0;margin-top:clamp(3rem,9vh,6rem);display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.5rem,4vw,4rem);position:relative}
+.steps ol::before,.steps ol::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#1b3049}
+.steps ol::after{background:var(--glow);box-shadow:0 0 18px 2px var(--glow);transform:scaleX(var(--f));transform-origin:left}
+.steps li{padding-top:2.2rem}
+.steps h3{font:400 1.75rem/1.3 var(--display);margin-bottom:.7rem}
+
+/* ───────── 상담 ───────── */
+.cta{position:relative;z-index:2;min-height:115svh;display:grid;grid-template-columns:1fr minmax(0,min(30rem,50%));align-items:center;padding:var(--breath) var(--gutter);
+  background:linear-gradient(var(--deep),transparent 30%)}
+.cta>div{grid-column:2}
+.under{position:fixed;inset:0;z-index:0;background:radial-gradient(60% 60% at 30% 55%,color-mix(in oklab,var(--glow2) 17%,var(--deep)),var(--deep))}
+form{margin-top:2.4rem;display:grid;gap:1.15rem}
+form label{display:grid;gap:.35rem;font-size:.95rem}
+form input,form textarea{width:100%;padding:.85rem 1rem;border-radius:10px;border:1px solid #3b536d;background:rgb(7 18 36/.82);line-height:1.5;font-size:1.0625rem}
+form input:focus,form textarea:focus{outline:2px solid var(--glow);outline-offset:0;border-color:transparent}
+form textarea{resize:vertical;min-height:6rem}
+form .btn{margin-top:.5rem}
+.err{color:#ffc09a;font-size:.92rem}
+.err:empty{display:none}
+.done{margin-top:2.2rem;font-size:1.15rem}
+.done p+p{margin-top:.8rem;font-size:1rem}
+/* ───────── 푸터 + TOP ─────────
+   오른쪽에는 TOP 버튼 자리를 늘 비워 둔다. */
+footer{position:relative;z-index:2;padding:clamp(3rem,8vh,5rem) calc(var(--gutter) + 5rem) calc(2rem + env(safe-area-inset-bottom)) var(--gutter);background:linear-gradient(#071829,var(--deep));font-size:1rem}
+.ridge{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:8vh;pointer-events:none}
+.foot{display:grid;grid-template-columns:1.5fr 1fr 1.3fr;gap:2.5rem clamp(2rem,5vw,5rem)}
+.foot h2{font-size:1.9rem;letter-spacing:.01em;margin-bottom:.7rem}
+.foot h3{font:500 1rem/1.5 var(--body);margin-bottom:.5rem}
+.foot ul{list-style:none;padding:0;columns:1}
+.foot li a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:var(--mist);text-decoration:none;transition:color .3s}
+.foot li a:hover{color:var(--glow)}
+.foot dl{display:grid;grid-template-columns:auto 1fr;gap:.45rem 1.1rem;margin:.3rem 0 1.4rem;color:var(--mist)}
+.foot dd{margin:0;border-bottom:1px dashed #3b536d;justify-self:start}
+.foot .btn{min-height:3rem;padding:0 1.6rem}
+.note{margin-top:clamp(2.2rem,6vh,3.5rem);max-width:none;font-size:.92rem;color:var(--mist)}
+.totop{position:fixed;z-index:9;right:var(--gutter);bottom:calc(1.6rem + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;display:grid;place-content:center;justify-items:center;text-decoration:none;font-weight:600;font-size:.82rem;line-height:1.1;color:#04121a;
+  background:var(--glow);box-shadow:0 0 44px -4px var(--glow);visibility:hidden;opacity:0;scale:.5;transition:opacity .4s,scale .5s cubic-bezier(.2,1.5,.4,1),box-shadow .3s,visibility 0s .4s}
+.totop.lit-up{visibility:visible;opacity:1;scale:1;transition:opacity .4s,scale .5s cubic-bezier(.2,1.5,.4,1),box-shadow .3s}
+.totop:hover{box-shadow:0 0 0 7px color-mix(in srgb,var(--glow) 22%,transparent),0 0 60px 0 var(--glow)}
+.totop svg{width:20px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* 세로로 긴 화면: 휴대폰과 태블릿. JS의 NARROW와 같은 조건 */
+@media (max-width:820px) and (max-aspect-ratio:1/1),(max-width:560px){
+  h1{font-size:min(12.2vw,3.4rem)}
+  .hero{min-height:480px}
+  .hero .copy{right:var(--gutter);bottom:calc(5.2rem + env(safe-area-inset-bottom))}
+  .hero .copy p{margin:.8rem 0 1.1rem}
+  .hero .acts{gap:.3rem .8rem}
+  .hero .btn{padding:0 1.45rem}
+  .shapes{justify-content:space-between;bottom:calc(.8rem + env(safe-area-inset-bottom));gap:0}
+  .shapes button{font-size:.88rem;padding:0}
+  .shapes button::after{left:0;right:0}
+  .quiet{min-height:120vh}
+  .quiet.short{min-height:95vh}
+  .room{height:auto;min-height:0;aspect-ratio:1}
+  .dimmer{bottom:1rem;gap:.7rem;border-radius:26px}
+  .dimmer button{flex-direction:column;gap:0;min-width:56px;padding:.25rem .4rem;font-size:.9rem;line-height:1.4;border-radius:20px}
+  .bench{grid-template-columns:1fr;gap:1rem}
+  .wallset{aspect-ratio:10/8.4}
+  .music{height:100svh;min-height:560px}
+  .player{gap:.6rem 2rem;bottom:1.8rem}
+  .finish{gap:0;margin-left:-.7rem}
+  .finish button{padding:0 .8rem}
+  .steps ol{grid-template-columns:1fr;gap:2.6rem;padding-left:1.8rem}
+  .steps ol::before,.steps ol::after{right:auto;top:0;bottom:0;width:2px;height:auto}
+  .steps ol::after{transform:scaleY(var(--f));transform-origin:top}
+  .steps li{padding-top:0}
+  .cta{grid-template-columns:1fr;align-items:end;padding-top:62svh}
+  .cta>div{grid-column:1}
+  .foot{grid-template-columns:1fr;gap:2rem}
+}
+/* 앱 미리보기 축소판: 조명 그림과 조절 바를 한 화면에 */
+@media (max-width:820px) and (max-aspect-ratio:1/1),(max-width:560px),(max-height:560px){
+  .phone{width:100%;padding:1rem 1rem .7rem;border-width:5px;border-radius:26px}
+  .phone h3{font-size:1rem;margin-bottom:.4rem}
+  .phone ul{display:grid;grid-template-columns:repeat(4,1fr);gap:.2rem;margin-bottom:.5rem}
+  .phone li button{flex-direction:column;justify-content:center;gap:.15rem;min-height:68px;padding:.4rem 0;line-height:1.35;font-size:.95rem}
+  .phone li small{margin:0}
+  .phone label{display:grid;grid-template-columns:2.6rem 1fr;align-items:center;margin:0}
+  .lamp[data-k=tube] i{height:32px}
+}
+/* 낮은 화면: 휴대폰 가로 */
+@media (max-height:560px) and (min-width:561px){
+  :root{--breath:5.5rem}
+  .top{padding-top:.6rem;padding-bottom:.6rem}
+  h1{font-size:min(2.5rem,5.4vw)}
+  h2{font-size:1.9rem}
+  .hero{min-height:300px}
+  .hero .copy{bottom:3.9rem}
+  .hero .copy p{margin:.6rem 0 .9rem}
+  .btn,.link{min-height:2.9rem}
+  .shapes{bottom:.5rem}
+  .room{height:calc(100svh - 4rem);min-height:260px}
+  .dimmer{bottom:.8rem;padding:.2rem .4rem}
+  .wallset{width:min(100%,calc((100svh - 5.5rem)*1.351));justify-self:end}
+  .bench{gap:1.2rem}
+  .music{height:100svh;min-height:320px}
+  .music .head{top:4.6rem}
+  .music .head p{margin-top:.5rem}
+  .player{bottom:1rem}
+  #play{width:4rem;height:4rem}
+  .nav ul{display:grid;grid-template-columns:1fr 1fr;column-gap:2rem}
+  .nav li a{min-height:3rem;font-size:1.45rem}
+  .nav{gap:.8rem;padding-top:4.6rem}
+  form{gap:.8rem;margin-top:1.4rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-aurora" viewBox="0 0 24 24"><path d="M3 15c3-5 5 2 9-2s5-7 9-4"/><path d="M5 9.500V6M9.500 11V4M14 7.500V3M18.500 4.500V2.500" opacity=".7"/><path d="M4 20c3.500-3 6 1 9-1.500s4.500-3.500 7-2" opacity=".5"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2.500c.6 4 5.800 6.300 5.800 11.700A5.800 5.800 0 0 1 12 20.500a5.800 5.800 0 0 1-5.800-5.800c0-2.700 1.500-4 2.300-5.700.8 1 1.200 1.700 1.400 2.700C11.700 9.400 12.400 6 12 2.500z"/><path d="M12 20.500c-1.700 0-2.700-1.300-2.700-2.800 0-1.700 1.700-2.400 2.700-4.200 1 1.800 2.700 2.500 2.700 4.200 0 1.500-1 2.800-2.700 2.800z" opacity=".7"/></symbol>
+</defs></svg>
+<div class="under" aria-hidden="true"></div>
+<canvas id="swarm" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="LYSBO 뤼스보, 처음으로">LYSBO</a>
+  <nav class="nav" id="nav" aria-label="주요 메뉴">
+    <ul>
+      <li><a href="#mode">두 가지 빛</a></li>
+      <li><a href="#attach">탈부착 조명</a></li>
+      <li><a href="#music">음악</a></li>
+      <li><a href="#desk">데스크테리어</a></li>
+      <li><a href="#steps">설치 과정</a></li>
+    </ul>
+    <div class="tools">
+      <button id="flip" type="button" aria-label="휴식모드로 바꾸기"><span class="ico" aria-hidden="true"><svg class="cold"><use href="#i-aurora"/></svg><svg class="hot"><use href="#i-flame"/></svg></span><span class="txt">집중모드</span></button>
+      <button id="mute" type="button" hidden>음악 끄기</button>
+    </div>
+  </nav>
+  <a class="talk" href="#talk">상담하기</a>
+  <button id="burger" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav"><i></i></button>
+  <span class="rail" aria-hidden="true"></span>
+</header>
+
+<main id="top">
+  <section class="hero" data-swarm="hero" aria-label="소개">
+    <div class="sky" aria-hidden="true">
+      <svg viewBox="0 0 1440 200" preserveAspectRatio="none"><path fill="#0b2036" d="M0 200V128l90-44 70 32 120-78 96 70 88-34 130 72 110-52 98 40 140-96 82 58 66-30 120 74 90-42 140 62v40z"/><path fill="#071829" d="M0 200v-34l150-34 130 34 180-46 160 48 210-38 170 32 180-52 260 62v28z"/></svg>
+    </div>
+    <div class="copy">
+      <h1>책상 위에,<br>오로라가 뜨는 밤.</h1>
+      <p>혼자 일하는 작은 공간을 위한 조명을 설계하고, 만들고, 설치합니다.</p>
+      <div class="acts"><a class="btn" href="#talk">상담하기</a><a class="link" href="#mode">두 가지 빛 체험하기</a></div>
+    </div>
+    <ul class="shapes" aria-label="드론쇼 형상 선택"></ul>
+  </section>
+
+  <section class="quiet" data-swarm="scatter">
+    <p class="lit">노르웨이의 작은 마을. 창밖엔 오로라, 손에는 따뜻한 커피. 그 자리가 당신의 책상이면 좋겠습니다.</p>
+  </section>
+
+  <section class="mode solid" id="mode">
+    <div class="head">
+      <h2>같은 방,<br>두 개의 밤.</h2>
+      <div class="says" data-s="focus">
+        <p>집중할 땐 오로라처럼. 맑은 빛이 시선을 책상 위로 모읍니다.</p>
+        <p>그 사이 어디든. 지금 기분에 맞게 두 빛을 섞어보세요.</p>
+        <p>쉴 땐 모닥불처럼. 낮은 빛이 방을 천천히 데웁니다.</p>
+      </div>
+    </div>
+    <div class="room" id="room">
+      <canvas aria-hidden="true"></canvas>
+      <svg id="roomSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="큰 창과 책상, 장작 난로가 있는 오두막 작업실">
+        <defs>
+          <radialGradient id="gCool"><stop offset="0" stop-color="#74f0bb" stop-opacity=".55"/><stop offset=".5" stop-color="#4fb6c9" stop-opacity=".16"/><stop offset="1" stop-color="#4fb6c9" stop-opacity="0"/></radialGradient>
+          <radialGradient id="gWarm"><stop offset="0" stop-color="#ff9d52" stop-opacity=".72"/><stop offset=".45" stop-color="#e0502f" stop-opacity=".25"/><stop offset="1" stop-color="#e0502f" stop-opacity="0"/></radialGradient>
+          <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dffff0" stop-opacity=".6"/><stop offset="1" stop-color="#74f0bb" stop-opacity=".04"/></linearGradient>
+          <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74f0bb" stop-opacity=".3"/><stop offset="1" stop-color="#74f0bb" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path class="wall" fill-rule="evenodd" d="M-400-500H2200V790H-400zM500 110V560H1180V110zM268 566V684H412V566z"/>
+        <g class="plank" stroke-width="3"><path d="M-400-370H2200M-400-260H2200M-400-150H2200M-400-40H2200M-400 70H2200M-400 180H486M1194 180H2200M-400 290H486M1194 290H2200M-400 400H486M1194 400H2200M-400 510H486M1194 510H2200M-400 620H230M450 620H2200M-400 730H230M450 730H2200"/></g>
+        <rect class="floor" x="-400" y="790" width="2600" height="900"/>
+        <g class="cool" style="mix-blend-mode:screen"><path d="M520 790H1160L1290 900H390z" fill="url(#spill)"/></g>
+        <g class="frame"><rect x="493" y="103" width="694" height="464" stroke-width="16"/><path d="M727 110V560M953 110V560" stroke-width="9"/></g>
+        <rect class="wood" x="474" y="562" width="732" height="16" rx="3"/>
+        <!-- 난로 -->
+        <g><rect class="dark" x="322" y="-500" width="36" height="970"/><rect class="dark" x="238" y="466" width="204" height="20" rx="5"/>
+          <path class="dark" fill-rule="evenodd" d="M250 486H430V752H250zM268 566V684H412V566z"/>
+          <path class="dark" d="M262 752h20v40h-20zM398 752h20v40h-20z"/>
+          <rect class="frame" x="268" y="566" width="144" height="118" stroke-width="6"/>
+          <g class="wood2"><circle cx="150" cy="764" r="26"/><circle cx="204" cy="764" r="26"/><circle cx="177" cy="718" r="26"/></g>
+        </g>
+        <!-- 선반과 화분 -->
+        <g><rect class="wood" x="1270" y="330" width="230" height="12"/><path class="wood2" d="M1290 330v-78h22v78zM1316 330v-92h18v92zM1338 330v-66h26v66zM1370 330l20-74 18 5-18 69z"/>
+          <path class="wood2" d="M1326 790l12-92h84l12 92z"/><path d="M1380 700c-8-70-60-96-84-92 12 52 44 84 84 92zm0 0c-4-96 34-150 70-162 6 66-16 128-70 162zm0 0c-20-90-14-150 0-196 22 54 24 122 0 196z" fill="color-mix(in oklab,#1c4a4a,#4b3a1c calc(var(--m)*100%))"/></g>
+        <!-- 책상 -->
+        <rect class="wood" x="540" y="654" width="640" height="20" rx="4"/><path class="wood2" d="M566 674h16v146h-16zM1138 674h16v146h-16z"/>
+        <path class="dark" d="M724 540h176a8 8 0 0 1 8 8v98H716v-98a8 8 0 0 1 8-8zM696 646h232v8H696z"/>
+        <g class="cool"><rect x="726" y="550" width="172" height="90" fill="#0f3b45"/><path d="M740 568h64M740 582h98M752 596h72M752 610h110M740 624h50" stroke="#8ff5cb" stroke-width="4"/></g>
+        <g class="warm"><rect x="726" y="550" width="172" height="90" fill="#22120d"/><circle cx="812" cy="595" r="17" fill="none" stroke="#ff9d52" stroke-width="3"/></g>
+        <!-- 커피 -->
+        <path fill="var(--snow)" opacity=".86" d="M958 618h38v26a10 10 0 0 1-10 10h-18a10 10 0 0 1-10-10zM996 624h6a9 9 0 0 1 0 18h-6v-5h5a4 4 0 0 0 0-8h-5z"/>
+        <g fill="none" stroke="var(--snow)" stroke-width="3" stroke-linecap="round" opacity=".45"><path d="M970 608c-8-12 8-18 0-32"><animate attributeName="d" dur="5s" repeatCount="indefinite" values="M970 608c-8-12 8-18 0-32;M970 608c8-12-8-18 0-32;M970 608c-8-12 8-18 0-32"/></path><path d="M984 608c8-14-8-20 0-40"><animate attributeName="d" dur="6s" repeatCount="indefinite" values="M984 608c8-14-8-20 0-40;M984 608c-8-14 8-20 0-40;M984 608c8-14-8-20 0-40"/></path></g>
+        <!-- 스탠드 -->
+        <path d="M1096 654V548l-66-62" fill="none" class="frame" stroke-width="7"/><rect class="dark" x="1068" y="646" width="56" height="8" rx="3"/><path class="dark" d="M1000 500l34-32 22 22-34 32z"/>
+        <g class="cool" style="mix-blend-mode:screen"><path d="M1004 502l18 18 52 134H820z" fill="url(#beam)"/><ellipse cx="860" cy="610" rx="420" ry="250" fill="url(#gCool)"/><rect x="560" y="676" width="600" height="4" fill="#a8ffdc"/><ellipse cx="860" cy="700" rx="380" ry="90" fill="url(#gCool)"/></g>
+        <g class="warm" style="mix-blend-mode:screen"><ellipse cx="340" cy="640" rx="640" ry="480" fill="url(#gWarm)"/><ellipse cx="1385" cy="340" rx="260" ry="200" fill="url(#gWarm)"/><ellipse cx="420" cy="830" rx="520" ry="90" fill="url(#gWarm)"/></g>
+      </svg>
+      <div class="dimmer">
+        <button type="button" data-m="0" aria-pressed="true"><span class="ico" aria-hidden="true"><svg><use href="#i-aurora"/></svg></span>집중</button>
+        <input id="dim" type="range" min="0" max="100" value="0" aria-label="집중과 휴식 사이의 빛">
+        <button type="button" data-m="1" aria-pressed="false"><span class="ico" aria-hidden="true"><svg><use href="#i-flame"/></svg></span>휴식</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="attach solid" id="attach">
+    <div class="head">
+      <h2>붙이면 켜지고,<br>떼면 어디든 갑니다.</h2>
+      <p class="soft">자석처럼 붙는 작은 조명입니다. 아래 조명을 끌어다 빈 자리에 붙이고, 앱에서 색과 밝기를 바꿔보세요.</p>
+    </div>
+    <div class="bench">
+      <div class="wallset" id="wallset">
+        <svg viewBox="0 0 1000 740" preserveAspectRatio="none" aria-hidden="true">
+          <rect width="1000" height="740" fill="#0a182b"/><path d="M0 560H1000V740H0z" fill="#07111f"/>
+          <path d="M70 176H330v12H70z" fill="#29405a"/><path d="M92 176v-62h18v62zM114 176v-78h22v78zM140 176v-54h16v54zM250 176c-14-40 6-62 18-70 14 14 30 36 12 70z" fill="#1b3049"/>
+          <rect x="318" y="214" width="364" height="218" rx="10" fill="#1b2f47"/><rect x="328" y="224" width="344" height="198" rx="4" fill="#0a1a2c"/>
+          <path d="M352 256h120M352 282h190M376 308h130M376 334h210M352 360h90" stroke="#35536f" stroke-width="7" stroke-linecap="round"/>
+          <path d="M484 432h32v78h-32zM430 506h140v10H430z" fill="#1b2f47"/>
+          <path d="M60 516H940v18H60z" fill="#2c435d"/><path d="M96 534h18v106H96zM886 534h18v106h-18z" fill="#1b2f47"/>
+          <rect x="404" y="500" width="190" height="14" rx="4" fill="#354d68"/><path d="M664 470h36v36a10 10 0 0 1-10 10h-16a10 10 0 0 1-10-10z" fill="#4a637f"/>
+        </svg>
+        <div class="tray" aria-hidden="true"></div>
+      </div>
+      <div class="phone" role="group" aria-label="뤼스보 앱 미리보기">
+        <h3>내 조명</h3>
+        <ul id="lampList"></ul>
+        <label>색 <input id="lampC" type="range" min="0" max="100"></label>
+        <label>밝기 <input id="lampB" type="range" min="10" max="100" style="--track:linear-gradient(90deg,#1b3049,var(--snow))"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="music solid" id="music">
+    <canvas aria-hidden="true"></canvas>
+    <div class="head"><h2>음악이 흐르면,<br>빛도 흐릅니다.</h2><p class="soft">박자를 따라 조명이 자연스럽게 번집니다. 재생해 보세요.</p></div>
+    <div class="player">
+      <button id="play" type="button" aria-label="음악 재생"><svg class="go" viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg><svg class="pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <div class="tracks" role="group" aria-label="곡 선택"></div>
+    </div>
+  </section>
+
+  <section class="quiet short" data-swarm="scatter">
+    <p class="lit mid">퇴근길 없는 집에도, 여행은 있어야 하니까.</p>
+  </section>
+
+  <section class="desk solid" id="desk">
+    <div class="head">
+      <div><h2>아끼는 책상은 그대로.</h2><p class="soft">데스크테리어에 맞춰 빛만 더합니다.</p></div>
+      <div class="finish" role="group" aria-label="책상 분위기 선택">
+        <button type="button" data-f="wood" aria-pressed="true" style="--sw:#8a5b3a"><i></i>우드</button>
+        <button type="button" data-f="black" aria-pressed="false" style="--sw:#14191f"><i></i>블랙</button>
+        <button type="button" data-f="white" aria-pressed="false" style="--sw:#dfe5e8"><i></i>화이트</button>
+      </div>
+    </div>
+    <svg class="flat" id="flat" data-f="wood" viewBox="0 0 1600 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="위에서 내려다본 책상. 키보드, 노트, 커피와 작은 조명이 놓여 있다">
+      <defs><radialGradient id="pool"><stop offset="0" stop-color="var(--glow)" stop-opacity=".85"/><stop offset=".4" stop-color="var(--glow)" stop-opacity=".28"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></radialGradient>
+        <radialGradient id="shade" cx=".5" cy=".42" r=".62"><stop offset=".15" stop-color="#030a17" stop-opacity=".08"/><stop offset="1" stop-color="#030a17" stop-opacity="1"/></radialGradient></defs>
+      <rect class="full" width="1600" height="640" fill="var(--top)"/>
+      <path id="grain" d="M0 90C300 70 500 120 820 96s520-20 780 8M0 214c360 22 620-26 900 4s500 10 700-8M0 352c260-20 560 24 860 0s520 20 740 6M0 486c400 26 700-20 960 6s420-8 640 8M0 590c300-14 660 12 1000-2s400 8 600 0" fill="none" stroke="var(--grain)" stroke-width="5"/>
+      <rect x="470" y="250" width="700" height="290" rx="16" fill="var(--mat)"/>
+      <rect x="520" y="300" width="430" height="170" rx="16" fill="var(--obj)"/><g id="keys" fill="var(--key)" stroke="var(--ink)" stroke-opacity=".25"></g>
+      <rect x="1010" y="318" width="86" height="134" rx="43" fill="var(--obj)"/><path d="M1053 336v26" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>
+      <g transform="rotate(-8 300 380)"><rect x="200" y="280" width="190" height="250" rx="8" fill="var(--obj)"/><path d="M226 326h120M226 356h136M226 386h90" stroke="var(--ink)" stroke-width="4" opacity=".5"/><rect x="352" y="300" width="9" height="190" rx="4" fill="var(--ink)" transform="rotate(14 356 400)"/></g>
+      <circle cx="1270" cy="330" r="74" fill="var(--obj)"/><path d="M1336 306h34a24 24 0 0 1 0 48h-34" fill="none" stroke="var(--key)" stroke-width="13"/><circle cx="1270" cy="330" r="56" fill="var(--key)"/><circle cx="1270" cy="330" r="47" fill="#3a1e12"/><path d="M1240 322c18-20 46-14 54 2s-20 26-32 16" fill="none" stroke="#c98a58" stroke-width="5" stroke-linecap="round"/>
+      <g transform="rotate(11 1330 520)"><rect x="1240" y="470" width="190" height="84" rx="8" fill="var(--key)"/><path d="M1380 470v84" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 7"/><text x="1258" y="508" font-family="Hahmlet,serif" font-size="25" fill="#2b3a48">트롬쇠</text><text x="1258" y="537" font-family="IBM Plex Sans KR,sans-serif" font-size="17" fill="#2b3a48">창가 좌석</text></g>
+      <rect class="full" width="1600" height="640" fill="url(#shade)"/>
+      <g style="mix-blend-mode:screen"><ellipse cx="800" cy="190" rx="760" ry="330" fill="url(#pool)"/></g>
+      <rect x="560" y="172" width="480" height="20" rx="10" fill="color-mix(in srgb,var(--glow) 35%,#fff)"/>
+      <circle cx="430" cy="196" r="28" fill="color-mix(in srgb,var(--glow) 35%,#fff)"/><circle cx="430" cy="196" r="150" fill="url(#pool)" style="mix-blend-mode:screen"/>
+    </svg>
+  </section>
+
+  <section class="steps solid" id="steps">
+    <h2>설계부터 설치까지 한 팀이.</h2>
+    <ol>
+      <li><h3>1. 설계</h3><p class="soft">책상과 창의 방향, 일하는 시간을 듣고 빛의 자리를 정합니다.</p></li>
+      <li><h3>2. 제작</h3><p class="soft">공간에 맞는 길이와 색으로 조명을 만듭니다.</p></li>
+      <li><h3>3. 설치</h3><p class="soft">직접 찾아가 붙이고, 앱 연결까지 마칩니다.</p></li>
+    </ol>
+  </section>
+
+  <section class="cta" id="talk" data-swarm="cabin">
+    <div>
+      <h2>당신의 방에도<br>빛이 머물도록.</h2>
+      <form id="form" novalidate>
+        <label>이름<input name="name" autocomplete="name" required></label>
+        <label>전화번호 또는 이메일<input name="contact" autocomplete="off" required></label>
+        <label>어떤 공간인가요? (선택)<textarea name="space" rows="3" placeholder="예: 창이 하나 있는 3평 방, 밤에 주로 일해요"></textarea></label>
+        <p class="err" role="alert"></p>
+        <button class="btn" type="submit">상담하기</button>
+      </form>
+      <div class="done" id="done" tabindex="-1" hidden><p></p><p class="soft">샘플 페이지라 입력한 내용은 어디에도 전송되거나 저장되지 않았습니다.</p></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <svg class="ridge" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#071829" d="M0 100V62l130-34 120 30 190-46 150 44 210-34 170 28 190-46 280 58v38z"/></svg>
+  <div class="foot">
+    <div><h2>LYSBO</h2><p class="soft">혼자 일하는 작은 공간에 오로라와 모닥불의 빛을 들입니다.</p></div>
+    <nav aria-label="섹션 바로가기"><h3>둘러보기</h3><ul>
+      <li><a href="#mode">두 가지 빛</a></li><li><a href="#attach">탈부착 조명</a></li><li><a href="#music">음악</a></li><li><a href="#desk">데스크테리어</a></li><li><a href="#steps">설치 과정</a></li>
+    </ul></nav>
+    <div><h3>상담 안내</h3><dl><dt>전화</dt><dd>업체 정보 입력 자리</dd><dt>이메일</dt><dd>업체 정보 입력 자리</dd><dt>주소</dt><dd>업체 정보 입력 자리</dd></dl><a class="btn" href="#talk">상담하기</a></div>
+  </div>
+  <p class="note">홈페이지 제작 샘플입니다. 실제로 운영하는 업체가 아닙니다.</p>
+</footer>
+<a class="totop" href="#top" aria-label="맨 위로"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M3 11l7-7 7 7"/></svg>TOP</a>
+
+<script>
+'use strict';
+/* ══════════════════════════════════════════════════════════════
+   구조 (TypeScript / Next.js 전환 단위)
+   1. lib/math      순수 함수
+   2. lib/shapes    형상 생성기. DOM을 모르는 순수 데이터 → lib/shapes.ts
+   3. lib/swarm     WebGL 드론쇼 엔진 (class Swarm) → lib/swarm.ts
+   4. 상태          mode(집중/휴식) 스토어 → Context 또는 zustand
+   5. 섹션별 UI      각 함수 하나가 컴포넌트 하나
+   ══════════════════════════════════════════════════════════════ */
+
+/* ───────── 1. math ───────── */
+const TAU = Math.PI * 2;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const fract = v => v - Math.floor(v);
+const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** 세로로 긴 화면인지. CSS 미디어쿼리와 같은 조건 */
+const NARROW = matchMedia('(max-width:820px) and (max-aspect-ratio:1/1),(max-width:560px)');
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ───────── 2. shapes ─────────
+   형상 = 프리미티브(선, 면, 회전체)의 목록. weight 비율로 입자를 배분한다.
+   live: 입자가 형상 안에서 움직이는 방식 */
+const LIVE = { STILL: 0, SMOKE: 1, AURORA: 2, FLAME: 3, ROUTE: 4, TWINKLE: 5, STAR: 6 };
+const C = { ice: [.62, .84, 1], snow: [.92, .97, 1], aurora: [.36, 1, .68], teal: [.2, .75, .8], violet: [.56, .42, 1], ember: [1, .56, .2], coal: [1, .25, .1], gold: [1, .82, .45], wood: [.75, .42, .22], dim: [.2, .34, .5] };
+
+class Shape {
+  constructor() { this.prims = []; }
+  /** @param {number} w 배분 비율  @param {(u:number,a:number,b:number)=>number[]} at  @param color rgb 또는 (u,a,b)=>rgb */
+  add(w, at, color, live = 0, param = 0) { this.prims.push({ w, at, color, live, param }); return this; }
+  line(a, b, color, d = 1, live, param) { return this.add(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * d * .34, u => a.map((v, i) => lerp(v, b[i], u)), color, live, param); }
+  poly(pts, color, d = 1, close = true) { pts.forEach((p, i) => { const q = pts[i + 1] || (close && pts[0]); if (q) this.line(p, q, color, d); }); return this; }
+  /** 평행사변형 면: o + a*e1 + b*e2 */
+  face(o, e1, e2, color, d = 1, live, param) { const area = Math.hypot(...e1) * Math.hypot(...e2); return this.add(area * d, (u, a, b) => o.map((v, i) => v + e1[i] * a + e2[i] * b), color, live, param); }
+  box(c, s, color, d = 1) { const [x, y, z] = c, [w, h, l] = s.map(v => v / 2), P = (i, j, k) => [x + i * w, y + j * h, z + k * l];
+    for (const j of [-1, 1]) this.poly([P(-1, j, -1), P(1, j, -1), P(1, j, 1), P(-1, j, 1)], color, d);
+    for (const i of [-1, 1]) for (const k of [-1, 1]) this.line(P(i, -1, k), P(i, 1, k), color, d); return this; }
+  ring(c, r, color, d = 1, live, param) { return this.add(TAU * r * d * .4, u => [c[0] + Math.cos(u * TAU) * r, c[1], c[2] + Math.sin(u * TAU) * r], color, live, param); }
+  disc(c, r, color, d = 1, live, param) { return this.add(Math.PI * r * r * d * .8, (u, a, b) => { const q = Math.sqrt(a) * r, t = b * TAU; return [c[0] + Math.cos(t) * q, c[1], c[2] + Math.sin(t) * q]; }, color, live, param); }
+  /** 통나무 */
+  log(a, b, r, color, d = 1) { return this.add(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * r * 6 * d, (u, s, t) => { const g = t * TAU; return [lerp(a[0], b[0], s) + Math.cos(g) * r * .5, lerp(a[1], b[1], s) + Math.sin(g) * r, lerp(a[2], b[2], s) + Math.cos(g) * r]; }, color); }
+
+  /** 입자 n개를 pos(xyz+live), col(rgb+param) 버퍼로 굽는다. 뒤쪽 9%는 늘 배경 별이 된다. */
+  bake(n, seed) {
+    const r = rng(seed), pos = new Float32Array(n * 4), col = new Float32Array(n * 4);
+    const order = Uint32Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+    const body = Math.floor(n * (this.prims.length ? .91 : 0)), sum = this.prims.reduce((s, p) => s + p.w, 0);
+    let k = 0, acc = 0;
+    const put = (p, c, live, param) => { const o = order[k++] * 4; pos[o] = p[0]; pos[o + 1] = p[1]; pos[o + 2] = p[2]; pos[o + 3] = live; col[o] = c[0]; col[o + 1] = c[1]; col[o + 2] = c[2]; col[o + 3] = param; };
+    for (const p of this.prims) {
+      acc += p.w; const end = Math.round(body * acc / sum), m = end - k, off = r();
+      for (let i = 0; i < m; i++) {
+        const u = m > 1 ? i / (m - 1) : .5, a = fract(off + i * .7548776662), b = fract(off + i * .5698402910);
+        put(p.at(u, a, b), typeof p.color === 'function' ? p.color(u, a, b) : p.color, p.live || 0, typeof p.param === 'function' ? p.param(u) : p.param || 0);
+      }
+    }
+    while (k < n) { const q = r(); put([(r() - .5) * 11, (r() - .32) * 5.2, -1.5 - r() * 4], q < .12 ? C.ember : q < .3 ? C.aurora : C.ice, LIVE.STAR, 0); }
+    return { pos, col };
+  }
+}
+
+const mixc = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+
+function cabin() {
+  const s = new Shape(), W = .8, F = -.95, T = -.05, A = .72, D = .62, O = .16;
+  for (const z of [D, -D]) {
+    const d = z > 0 ? 1.7 : .5;
+    s.poly([[-W, F, z], [W, F, z], [W, T, z], [0, A, z], [-W, T, z]], C.ice, 1.6 * d);
+    for (let y = F + .15; y < T; y += .15) z > 0 ? (s.line([-W, y, z], [-.42, y, z], C.wood, 1.4), s.line([.62, y, z], [W, y, z], C.wood, 1.4), s.line([-.02, y, z], [.14, y, z], C.wood, 1.4)) : s.line([-W, y, z], [W, y, z], C.dim, .5);
+  }
+  for (const x of [W, -W]) { for (let y = F; y <= T; y += .15) s.line([x, y, -D], [x, y, D], C.wood, .9); }
+  for (const q of [1, -1]) { // 눈 덮인 지붕
+    const e = [q * (W + O), T - O * .95, 0], dx = [-e[0], A + .06 - e[1], 0];
+    s.face([e[0], e[1], -D - O], dx, [0, 0, 2 * (D + O)], C.snow, .85, LIVE.TWINKLE);
+    s.line([e[0], e[1], D + O], [0, A + .06, D + O], C.snow, 3); s.line([e[0], e[1], -D - O], [e[0], e[1], D + O], C.snow, 2);
+  }
+  s.line([0, A + .06, -D - O], [0, A + .06, D + O], C.snow, 2.4);
+  s.face([.17, -.62, D], [.42, 0, 0], [0, .4, 0], C.gold, 7, LIVE.TWINKLE); s.poly([[.15, -.64, D + .02], [.61, -.64, D + .02], [.61, -.2, D + .02], [.15, -.2, D + .02]], C.ember, 3); // 창
+  s.poly([[-.4, F, D + .01], [-.04, F, D + .01], [-.04, -.25, D + .01], [-.4, -.25, D + .01]], C.ember, 2.4);
+  s.add(.45, u => [Math.cos(u * TAU) * .13, .2 + Math.sin(u * TAU) * .13, D + .02], C.gold);
+  s.box([.42, .56, -.2], [.2, .5, .2], C.ice, 1.6);
+  s.add(1.7, (u, a) => [.42 + (a - .5) * .1, .85, -.2], C.snow, LIVE.SMOKE, .95);
+  s.disc([0, F - .02, 0], 1.65, (u, a) => mixc(C.ice, C.dim, a), .3);
+  s.add(.7, (u, a, b) => [.38 + (a - .5) * (.4 + b), F, D + .05 + b * .7], C.ember, LIVE.TWINKLE);
+  for (const [x, z, h] of [[-1.35, .1, 1.35], [-1.12, -.65, 1.0], [1.4, -.35, 1.55], [1.28, .5, .8]])
+    s.add(h * 1.5, u => { const t = u, r = (1 - t) * h * .27 * (.65 + .35 * fract(-t * 5)), g = u * TAU * 17; return [x + Math.cos(g) * r, F + .1 + t * h, z + Math.sin(g) * r]; }, u => mixc(C.teal, C.snow, u * u));
+  return s;
+}
+
+function auroraSky() {
+  const s = new Shape();
+  for (let k = 0; k < 3; k++) s.add(9 - k * 2, (u, a, b) => {
+    const x = (Math.round(a * 84) / 84 - .5) * 3.7, h = Math.pow(b, 1.9) * (1.15 + .5 * Math.sin(x * 2.3 + k * 2));
+    return [x, -.45 + k * .28 + .2 * Math.sin(x * 1.5 + k * 1.7) + h, .5 - k * .65 + .3 * Math.sin(x * 1.9 + k)];
+  }, (u, a, b) => b < .55 ? mixc(C.aurora, C.teal, b) : mixc(C.teal, C.violet, (b - .55) * 2.2), LIVE.AURORA);
+  const ridge = x => -.86 + .2 * Math.abs(Math.sin(x * 2.4 + .4)) + .1 * Math.abs(Math.sin(x * 5.3));
+  s.add(.5, u => { const x = (u - .5) * 3.8; return [x, ridge(x), -.3]; }, C.ice);
+  s.add(1.5, (u, a, b) => { const x = (a - .5) * 3.8; return [x, lerp(-1, ridge(x), b), -.3]; }, C.dim);
+  for (const x of [-.5, -.32, -.1, .2, .42]) s.add(.06, (u, a, b) => [x + a * .06, -.98 + b * .06, .1], C.ember, LIVE.TWINKLE);
+  return s;
+}
+
+function workstation() {
+  const s = new Shape(), Y = -.42;
+  s.poly([[-1.4, Y, -.6], [1.4, Y, -.6], [1.4, Y, .6], [-1.4, Y, .6]], C.ice, 2); s.poly([[-1.4, Y - .07, -.6], [1.4, Y - .07, -.6], [1.4, Y - .07, .6], [-1.4, Y - .07, .6]], C.wood, 1.4);
+  s.face([-1.4, Y, -.6], [2.8, 0, 0], [0, 0, 1.2], C.dim, .28);
+  for (const x of [-1.28, 1.28]) for (const z of [-.5, .5]) s.line([x, Y - .07, z], [x * 1.03, -.98, z], C.ice, 1.6);
+  const L = (x, y) => [-.15 + x, Y + .05 + y * .95, -.12 - y * .27]; // 기울어진 화면
+  s.poly([L(-.56, 0), L(.56, 0), L(.56, .78), L(-.56, .78)], C.snow, 3);
+  s.add(1.7, (u, a, b) => L((a - .5) * 1.06, .03 + b * .72), C.teal);
+  [.5, .8, .62, .9, .4, .7].forEach((w, i) => s.line(L(-.46 + (i % 3 ? .08 : 0), .66 - i * .105), L(-.46 + w * .9, .66 - i * .105), C.aurora, 3.4, LIVE.ROUTE, u => u * .6 + i * .16));
+  s.poly([[-.75, Y + .03, -.1], [.45, Y + .03, -.1], [.52, Y + .03, .42], [-.82, Y + .03, .42]], C.snow, 2.2);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) s.add(.05, (u, a, b) => [-.68 + i * .097 + a * .05, Y + .04, -.03 + j * .08 + b * .03], C.ice);
+  s.line([1, Y, -.3], [1.12, Y + .75, -.3], C.ice, 2.5); s.line([1.12, Y + .75, -.3], [.62, Y + 1.12, -.12], C.ice, 2.5); s.ring([1, Y + .01, -.3], .17, C.ice, 2);
+  s.add(.8, (u, a, b) => { const g = b * TAU, r = .05 + a * .16; return [.6 + Math.cos(g) * r, Y + 1.13 - a * .17, -.1 + Math.sin(g) * r]; }, C.gold);
+  s.add(1.5, (u, a, b) => { const g = b * TAU, r = .19 + a * .28; return [.6 + Math.cos(g) * r, Y + .95 - a * .93, -.1 + Math.sin(g) * r]; }, C.ember, LIVE.TWINKLE);
+  for (let y = 0; y < 5; y++) s.ring([.85, Y + .02 + y * .045, .3], .1, C.snow, 1.8);
+  s.add(.5, () => [.85, Y + .24, .3], C.snow, LIVE.SMOKE, .5);
+  s.line([-1.1, Y, -.35], [-1.1, Y + .2, -.35], C.wood, 3); // 화분
+  s.add(1, (u, a, b) => { const g = Math.floor(a * 7) / 7 * TAU, r = b * .26; return [-1.1 + Math.cos(g) * r, Y + .2 + Math.sin(b * 2.4) * .33, -.35 + Math.sin(g) * r]; }, C.aurora);
+  return s;
+}
+
+function coffee() {
+  const s = new Shape(), prof = t => .62 - .16 * Math.pow(1 - t, 2.5);
+  for (let i = 0; i <= 6; i++) { const t = i / 6; s.ring([0, -.78 + t * .95, 0], prof(t), t > .95 ? C.snow : mixc(C.dim, C.ice, t), t > .95 ? 3 : 1.15); }
+  s.add(4.5, (u, a, b) => { const g = a * TAU, r = prof(b); return [Math.cos(g) * r, -.78 + b * .95, Math.sin(g) * r]; }, (u, a, b) => mixc(C.dim, C.ice, b * .8));
+  s.disc([0, .06, 0], .56, (u, a) => a > .82 ? C.gold : mixc(C.coal, C.wood, a), 3.2);
+  s.add(1.4, u => { const r = .05 + u * .38, g = u * TAU * 2.3; return [Math.cos(g) * r, .08, Math.sin(g) * r]; }, C.gold, LIVE.TWINKLE);
+  s.add(2.6, (u, a, b) => { const g = -Math.PI * .56 + a * Math.PI * 1.12, h = b * TAU, r = .31 + Math.cos(h) * .055; return [.53 + Math.cos(g) * r, -.27 + Math.sin(g) * r * 1.05, Math.sin(h) * .06]; }, C.snow);
+  for (const [r, y] of [[.5, -.8], [.72, -.79], [.9, -.75], [1.02, -.71], [1.05, -.7]]) s.ring([0, y, 0], r, r > 1 ? C.snow : C.ice, 1.3);
+  for (let k = 0; k < 3; k++) s.add(1.6, (u, a) => [(k - 1) * .22 + (a - .5) * .12, .12, (k % 2) * .15], k === 1 ? C.violet : C.aurora, LIVE.SMOKE, 1.35);
+  return s;
+}
+
+function campfire() {
+  const s = new Shape();
+  for (let i = 0; i < 6; i++) { const g = i / 6 * TAU + .3, c = Math.cos(g), z = Math.sin(g); s.log([c * .82, -.92, z * .82], [-c * .08, -.42, -z * .08], .085, (u, a) => mixc(C.wood, C.coal, a * a), 1.3); }
+  for (let i = 0; i < 13; i++) { const g = i / 13 * TAU, x = Math.cos(g) * 1.08, z = Math.sin(g) * 1.08; s.add(.11, (u, a, b) => { const q = a * TAU, v = Math.acos(b); return [x + Math.cos(q) * Math.sin(v) * .15, -.98 + Math.cos(v) * .15, z + Math.sin(q) * Math.sin(v) * .15]; }, C.ice); }
+  s.add(9, (u, a, b) => { const r = Math.sqrt(a) * .5, g = b * TAU; return [Math.cos(g) * r, -.78, Math.sin(g) * r]; }, C.gold, LIVE.FLAME, 1.75);
+  s.add(.5, (u, a, b) => [(a - .5) * .7, -.3, (b - .5) * .7], C.ember, LIVE.SMOKE, 2.1);
+  s.disc([0, -.95, 0], .75, C.coal, .6, LIVE.TWINKLE); s.disc([0, -1, 0], 1.7, C.dim, .16);
+  return s;
+}
+
+/* 10도 격자의 거친 대륙 지도. 행: 북위 80→남위 60, 값: 경도 열 구간(0 = 서경 180) */
+const LAND = [[[6, 10], [12, 15], [26, 29]], [[1, 9], [11, 11], [13, 13], [16, 16], [19, 35]], [[5, 11], [17, 17], [19, 31], [34, 34]], [[5, 11], [18, 32]], [[6, 10], [17, 18], [21, 32]], [[7, 8], [16, 23], [25, 30]], [[8, 9], [16, 23], [25, 26], [28, 28], [30, 30]], [[10, 12], [17, 22], [28, 29]], [[10, 14], [19, 21], [28, 30], [32, 32]], [[10, 14], [19, 22], [31, 32]], [[11, 13], [19, 22], [29, 32]], [[11, 12], [20, 20], [29, 29], [31, 32]], [[11, 11], [35, 35]], [[11, 11]]];
+const isLand = (lat, lon) => { const row = LAND[Math.floor((80 - lat) / 10)], c = Math.floor((lon + 180) / 10); return !!row && row.some(([a, b]) => c >= a && c <= b); };
+
+function voyage() {
+  const s = new Shape(), R = 1.05, geo = (lat, lon, r = R) => { const a = lat * Math.PI / 180, o = lon * Math.PI / 180; return [Math.cos(a) * Math.sin(o) * r, Math.sin(a) * r, Math.cos(a) * Math.cos(o) * r]; };
+  const land = []; for (let i = 0; i < 6400; i++) { const y = 1 - 2 * (i + .5) / 6400, lat = Math.asin(y) * 180 / Math.PI, lon = fract(i * .6180339887) * 360 - 180; if (isLand(lat, lon)) land.push(geo(lat, lon)); }
+  s.add(9, u => land[Math.floor(u * (land.length - 1))], p => C.aurora);
+  for (let lat = -60; lat <= 60; lat += 30) s.add(1, u => geo(lat, u * 360), C.dim);
+  for (let lon = 0; lon < 180; lon += 30) s.add(1, u => { const g = u * TAU; const p = [Math.cos(g) * Math.sin(lon * Math.PI / 180), Math.sin(g), Math.cos(g) * Math.cos(lon * Math.PI / 180)]; return p.map(v => v * R); }, C.dim);
+  const city = [[69.6, 18.9], [37.5, 127], [18.8, 99], [-8.5, 115], [38.7, -9.1], [-34.6, -58.4], [69.6, 18.9]]; // 트롬쇠, 서울, 치앙마이, 발리, 리스본, 부에노스아이레스
+  city.slice(0, -1).forEach((a, i) => {
+    const p = geo(...a, 1), q = geo(...city[i + 1], 1), th = Math.acos(clamp(p[0] * q[0] + p[1] * q[1] + p[2] * q[2], -1, 1));
+    s.add(.7 + th, u => { const A = Math.sin((1 - u) * th) / Math.sin(th), B = Math.sin(u * th) / Math.sin(th), r = R + Math.sin(u * Math.PI) * .16 * th; return p.map((v, k) => (v * A + q[k] * B) * r); }, C.ember, LIVE.ROUTE, u => u + i * .17);
+    s.add(.3, (u, x, y) => { const c = geo(...a, R + .02); return [c[0] + (x - .5) * .06, c[1] + (y - .5) * .06, c[2] + (fract(x * 7) - .5) * .06]; }, C.gold, LIVE.TWINKLE);
+  });
+  s.add(1.6, u => { const g = u * TAU; return [Math.cos(g) * 1.6, Math.sin(g) * .28, Math.sin(g) * 1.6]; }, C.violet, LIVE.ROUTE, u => u);
+  return s;
+}
+
+/* move(t): 형상마다 다른 회전(ry, rx) / 스케일(s) / 상하 이동(y) */
+const SHAPES = {
+  cabin:   { label: '오두막', make: cabin,       move: t => ({ ry: -.45 + Math.sin(t * .35) * .45, rx: .16, s: 1 + Math.sin(t * .5) * .03, y: 0 }) },
+  aurora:  { label: '오로라', make: auroraSky,   move: t => ({ ry: Math.sin(t * .3) * .3, rx: .05, s: .84 + Math.sin(t * .4) * .04, y: Math.sin(t * .6) * .05 }) },
+  desk:    { label: '책상',   make: workstation, move: t => ({ ry: .5 + Math.sin(t * .4) * .5, rx: .3, s: .95, y: Math.sin(t * .8) * .03 }) },
+  coffee:  { label: '커피',   make: coffee,      move: t => ({ ry: .15 + Math.sin(t * .45) * .7, rx: .38 + Math.sin(t * .5) * .08, s: .98 + Math.sin(t * .9) * .04, y: -.02 }) },
+  fire:    { label: '모닥불', make: campfire,    move: t => ({ ry: t * .22, rx: .2, s: 1 + Math.sin(t * 2.1) * .02, y: 0 }) },
+  voyage:  { label: '여행',   make: voyage,      move: t => ({ ry: -.9 - t * .34, rx: .34, s: .94 + Math.sin(t * .6) * .05, y: .12 }) },
+  scatter: { make: () => new Shape(), move: t => ({ ry: 0, rx: 0, s: 1, y: 0 }) },
+};
+const HERO_ORDER = ['cabin', 'aurora', 'desk', 'coffee', 'fire', 'voyage'];
+
+/* ───────── 3. swarm: 드론쇼 엔진 ───────── */
+function program(gl, vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+  gl.linkProgram(p);
+  const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
+  return { p, u };
+}
+
+const SWARM_VS = `
+attribute vec4 aA,aB,aCA,aCB; attribute vec3 aS;
+uniform float uT,uM,uWarm,uAspect,uPx,uBeat,uFit,uMirror,uW,uDim;
+uniform vec4 uXA,uXB; uniform vec2 uDrag,uOff,uGone; uniform vec3 uMouse; uniform vec4 uShock;
+varying vec4 vC; float gS;
+vec3 live(vec4 p,float prm,inout vec3 c,inout float a){
+  vec3 q=p.xyz; float k=p.w; gS=1.;
+  if(k<.5) return q;
+  if(k<1.5){ gS=1.5; float t=fract(aS.x+uT*.1); q.y+=t*prm; float w=.05+t*.2; q.x+=sin(t*6.+uT*.5+q.x*4.)*w+(aS.y-.5)*w; q.z+=(aS.z-.5)*w; a*=sin(3.14159*t)*.75; }
+  else if(k<2.5){ gS=1.45; q.z+=sin(q.x*1.7+uT*.8)*.22; q.y+=sin(q.x*2.1+uT*.55)*.09; q.x+=sin(uT*.4+q.y*1.5)*.05; a*=.35+.65*pow(.5+.5*sin(q.x*6.+uT*1.3+2.*sin(q.x*2.-uT*.6)),1.4); }
+  else if(k<3.5){ float t=fract(aS.x+uT*(.3+aS.y*.35)); gS=2.5-1.5*t; float r=(1.-t)*(.5+2.3*t); q.x=q.x*r+sin(t*5.-uT*3.+aS.z*2.)*.1*t; q.z=q.z*r+cos(t*4.-uT*2.4)*.08*t; q.y+=t*prm*(.45+.55*aS.z)*(1.15-.7*length(p.xz)); c=mix(vec3(1.,.86,.5),mix(vec3(1.,.42,.1),vec3(.9,.12,.06),t),smoothstep(0.,.55,t)); a*=(1.-t)*.85; }
+  else if(k<4.5){ float f=fract(uT*.22-prm); a*=.28+1.1*exp(-f*7.); }
+  else if(k<5.5){ gS=1.25; a*=.5+.5*sin(uT*(1.+2.*aS.y)+aS.x*40.); }
+  else { q.x+=sin(uT*.1+aS.x*6.28)*.25; q.y+=cos(uT*.08+aS.y*6.28)*.18; a*=(.35+.35*sin(uT*(.5+aS.y)+aS.z*30.))*uDim; }
+  return q;
+}
+vec3 turn(vec3 p,float k,vec4 x){
+  if(k>5.5) return p;
+  float a=x.x+uDrag.x,c=cos(a),s=sin(a); p=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);
+  a=clamp(x.y+uDrag.y,-.7,1.2); c=cos(a); s=sin(a); p=vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);
+  p*=x.z*uFit; p.y+=x.w*uFit; return p;
+}
+void main(){
+  float e=clamp(uM*1.7-aS.x*.7,0.,1.); e=e*e*(3.-2.*e);
+  vec3 cA=aCA.rgb,cB=aCB.rgb; float a1=1.,a2=1.;
+  vec3 A=turn(live(aA,aCA.w,cA,a1),aA.w,uXA); float s1=gS; vec3 B=turn(live(aB,aCB.w,cB,a2),aB.w,uXB); float sz=mix(s1,gS,e);
+  vec3 P=mix(A,B,e); float arc=sin(3.14159*e);
+  vec3 fly=vec3(sin(aS.y*6.28+e*4.),cos(aS.z*6.28+e*3.),sin(aS.x*9.+e*5.));
+  P+=fly*arc*(.25+.75*aS.y)*uFit;
+  // 푸터: 위와 바깥으로 흩어지며 사라진다 (uGone.x 진행률, uGone.y 움직임 허용)
+  float g=clamp(uGone.x*1.5-aS.y*.5,0.,1.);
+  vec3 away=normalize(vec3(P.x*1.3,abs(P.y)*.4+.9,P.z*.5)+fly*.7); P+=(away*g*g*(1.3+aS.z*2.)+vec3(sin(g*5.+aS.x*6.28),0.,0.)*g*.22)*uFit*uGone.y;
+  P*=1.+uBeat*.05;
+  float a=(mix(a1,a2,e)+arc*.15)*(1.-mix(uGone.x,g,uGone.y)); vec3 col=mix(cA,cB,e);
+  float mir=1.;
+  if(uMirror>.5){ if(P.y<uW) a=0.; P.y=2.*uW-P.y; P.x+=sin(P.y*26.+uT*1.8)*.007; mir=.24*exp((P.y-uW)*.55); }
+  float z=5.-P.z; vec2 n=P.xy*2.9/z; n.x+=uOff.x*uAspect; n.y+=uOff.y;
+  vec2 d=n-uMouse.xy; float f=exp(-dot(d,d)*22.)*uMouse.z; n+=normalize(d+1e-4)*f*.13;
+  d=n-uShock.xy; float w=length(d)-uShock.z*1.9; float sh=exp(-w*w*60.)*uShock.w; n+=normalize(d+1e-4)*sh*.16;
+  gl_Position=vec4(n.x/uAspect,n.y,0.,1.);
+  float lum=dot(col,vec3(.3,.55,.15));
+  vec3 warm=mix(vec3(1.,.3,.1),vec3(1.,.8,.48),lum)*(.45+lum*.75);
+  col=mix(col,warm,uWarm*.8);
+  gl_PointSize=uPx*sz*(.75+aS.z*.6)*5./z*(1.+f*1.2+sh+arc*.35+uBeat*.5);
+  vC=vec4(col*(1.+f*.8+sh+uBeat*.4),clamp(a,0.,1.4)*mir*clamp(1.25-z*.09,.35,1.));
+}`;
+const SWARM_FS = `precision mediump float; varying vec4 vC; uniform float uA;
+void main(){ float d=length(gl_PointCoord-.5)*2.; float g=smoothstep(.42,.12,d)+.32*pow(max(0.,1.-d),2.2); vec3 c=vC.rgb*vC.a*g*uA; gl_FragColor=vec4(c,max(c.r,max(c.g,c.b))); }`;
+
+class Swarm {
+  /** @param {HTMLCanvasElement} canvas @param {{count:number}} opt */
+  constructor(canvas, { count }) {
+    const gl = this.gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
+    this.ok = !!gl; if (!gl) return;
+    Object.assign(this, { canvas, count, cache: {}, from: 'scatter', to: 'scatter', next: null, m: 1, t: 0, shapeT: 0, warm: 0, beat: 0, dim: 1, alpha: 1, mirror: 0, gone: 0,
+      drag: [0, 0], vel: [0, 0], off: [0, 0], offTo: [0, 0], mouse: [0, 0, 0], mouseTo: [0, 0, 0], shock: [0, 0, 9, 0], fit: 1, water: -1.08 });
+    this.tA = this.tB = 0;
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; });
+    canvas.addEventListener('webglcontextrestored', () => { this.init(); this.ok = true; });
+    this.init(); this.resize();
+  }
+  init() {
+    const gl = this.gl; this.prog = program(gl, SWARM_VS, SWARM_FS); gl.useProgram(this.prog.p);
+    const r = rng(77), seed = Float32Array.from({ length: this.count * 3 }, r);
+    const attr = (name, size, data) => { const b = gl.createBuffer(), l = gl.getAttribLocation(this.prog.p, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0); return b; };
+    const a = this.baked(this.from), b = this.baked(this.to);
+    this.buf = { aA: attr('aA', 4, a.pos), aCA: attr('aCA', 4, a.col), aB: attr('aB', 4, b.pos), aCB: attr('aCB', 4, b.col) }; attr('aS', 3, seed);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);
+  }
+  baked(name) { return this.cache[name] ||= SHAPES[name].make().bake(this.count, name.length * 31 + name.charCodeAt(0)); }
+  resize() {
+    const d = Math.min(devicePixelRatio || 1, 1.75), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    this.canvas.width = w * d; this.canvas.height = h * d; this.aspect = w / h; this.px = Math.max(3, h / 172) * d * (NARROW.matches ? .9 : 1);
+    this.fit = clamp(this.aspect / (NARROW.matches ? 1.35 : 1.6), .4, 1); this.gl.viewport(0, 0, w * d, h * d);
+  }
+  get target() { return this.next || this.to; }
+  /** 형상 전환. 전환 중이면 예약하고 진행 속도를 높인다. */
+  morph(name) {
+    if (!this.ok || name === this.target) { return; }
+    if (this.m < 1) { this.next = name; return; }
+    const gl = this.gl, up = (b, d) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); };
+    const a = this.baked(this.to), b = this.baked(name);
+    up(this.buf.aA, a.pos); up(this.buf.aCA, a.col); up(this.buf.aB, b.pos); up(this.buf.aCB, b.col);
+    this.from = this.to; this.to = name; this.next = null; this.m = 0; this.tA = this.tB; this.tB = 0;
+  }
+  burst(x, y) { this.shock = [x, y, 0, 1]; }
+  frame(dt) {
+    if (!this.ok) return;
+    const gl = this.gl, u = this.prog.u;
+    if (!REDUCED) { this.t += dt; this.tA += dt; this.tB += dt; }
+    this.m = REDUCED ? 1 : Math.min(1, this.m + dt / (this.next ? .9 : 2.6));
+    if (this.m >= 1 && this.next) { const n = this.next; this.next = null; this.morph(n); }
+    const k = 1 - Math.exp(-dt * 4);
+    for (let i = 0; i < 2; i++) { this.off[i] = lerp(this.off[i], this.offTo[i], k * .6); this.drag[i] += this.vel[i]; this.vel[i] *= Math.exp(-dt * 3); if (!this.held) this.drag[i] *= Math.exp(-dt * (i ? 1.4 : .35)); }
+    for (let i = 0; i < 3; i++) this.mouse[i] = lerp(this.mouse[i], this.mouseTo[i], k * 2 > 1 ? 1 : k * 2);
+    this.shock[2] += dt * .9; this.shock[3] *= Math.exp(-dt * 2.2);
+    const X = (n, t) => { const v = SHAPES[n].move(t); return [v.ry, v.rx, v.s, v.y]; };
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(u.uT, this.t + 20); gl.uniform1f(u.uM, this.m); gl.uniform1f(u.uWarm, this.warm); gl.uniform1f(u.uAspect, this.aspect); gl.uniform1f(u.uPx, this.px); gl.uniform1f(u.uBeat, this.beat); gl.uniform1f(u.uFit, this.fit); gl.uniform1f(u.uDim, this.dim);
+    gl.uniform4fv(u.uXA, X(this.from, this.tA)); gl.uniform4fv(u.uXB, X(this.to, this.tB)); gl.uniform2fv(u.uDrag, this.drag); gl.uniform2fv(u.uOff, this.off);
+    gl.uniform3f(u.uMouse, this.mouse[0] * this.aspect, this.mouse[1], this.mouse[2]); gl.uniform4f(u.uShock, this.shock[0] * this.aspect, this.shock[1], this.shock[2], this.shock[3]);
+    gl.uniform1f(u.uW, this.water * this.fit); gl.uniform2f(u.uGone, this.gone, REDUCED ? 0 : 1);
+    gl.uniform1f(u.uMirror, 0); gl.uniform1f(u.uA, this.alpha); gl.drawArrays(gl.POINTS, 0, this.count);
+    if (this.mirror > .02) { gl.uniform1f(u.uMirror, 1); gl.uniform1f(u.uA, this.alpha * this.mirror); gl.drawArrays(gl.POINTS, 0, this.count); }
+  }
+}
+
+/* ───────── 공용: 보일 때만 도는 루프 ───────── */
+const loops = [];
+let rafId = 0, last = 0;
+function tick(now) {
+  const dt = clamp((now - last) / 1000 || .016, 0, .05); last = now;
+  let busy = false; for (const l of loops) if (l.on) { busy = true; l.fn(dt, now / 1000); }
+  rafId = busy && !document.hidden ? requestAnimationFrame(tick) : 0;
+}
+const wake = () => { if (!rafId && !document.hidden) { last = performance.now(); rafId = requestAnimationFrame(tick); } };
+function whileVisible(el, fn, margin = '0px') {
+  const l = { on: false, fn }; loops.push(l);
+  new IntersectionObserver(es => { l.on = es[es.length - 1].isIntersecting; if (l.on) wake(); }, { rootMargin: margin }).observe(el);
+  return l;
+}
+document.addEventListener('visibilitychange', wake);
+
+/* ───────── 4. 상태: 집중(0) ↔ 휴식(1) ───────── */
+const mode = {
+  v: 0, goal: 0, raf: 0, subs: [],
+  zones: [],
+  init() {
+    const byEl = new Map(), io = new IntersectionObserver(es => es.forEach(e => { const z = byEl.get(e.target); z.on = e.isIntersecting; if (z.on) this.paint(z); }), { rootMargin: '80px' });
+    this.zones = $$('.under,.top,main>*,footer,.totop').map(el => { const z = { el, on: true, v: null }; el.classList.add('zone'); byEl.set(el, z); io.observe(el); return z; });
+  },
+  paint(z) { if (z.v !== this.v) { z.v = this.v; z.el.style.setProperty('--m', this.v.toFixed(4)); } },
+  ring(t) { for (const e of [$('#flip'), $('.dimmer')]) e.style.setProperty('--ring', t.toFixed(3)); document.documentElement.classList.toggle('switching', t < 1); },
+  set(v) { this.v = v; for (const z of this.zones) if (z.on) this.paint(z); this.subs.forEach(f => f(v)); },
+  to(goal) {
+    this.goal = goal; cancelAnimationFrame(this.raf);
+    if (REDUCED) return this.set(goal);
+    if (this.v === goal) { this.ring(1); return this.set(goal); }
+    const a = this.v, t0 = performance.now(), dur = 1100 * Math.max(.3, Math.abs(goal - a)); this.ring(0); this.set(a);
+    const step = n => { const t = clamp((n - t0) / dur), e = 1 - (1 - t) ** 2.4; this.set(lerp(a, goal, e)); this.ring(t); if (t < 1) this.raf = requestAnimationFrame(step); };
+    this.raf = requestAnimationFrame(step);
+  },
+  drag(v) { cancelAnimationFrame(this.raf); this.ring(1); this.goal = v; this.set(v); },
+};
+
+function initMode() {
+  mode.init();
+  const dim = $('#dim'), flip = $('#flip'), bs = $$('.dimmer button'), says = $('.says');
+  mode.subs.push(v => {
+    // 양 끝이면 집중/휴식, 그 사이면 맞춤 빛
+    const g = mode.goal, s = g <= 0 ? 'focus' : g >= 1 ? 'rest' : 'custom', pct = Math.round(g * 100); dim.value = v * 100; says.dataset.s = s;
+    dim.setAttribute('aria-valuetext', s === 'focus' ? '집중' : s === 'rest' ? '휴식' : `집중 ${100 - pct}%, 휴식 ${pct}%`);
+    bs.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === g)));
+    $('.txt', flip).textContent = { focus: '집중모드', rest: '휴식모드', custom: '맞춤 빛' }[s]; flip.setAttribute('aria-label', g >= .5 ? '집중모드로 바꾸기' : '휴식모드로 바꾸기');
+  });
+  bs.forEach(b => b.onclick = () => mode.to(+b.dataset.m));
+  flip.onclick = () => mode.to(mode.goal >= .5 ? 0 : 1);
+  dim.oninput = () => mode.drag(dim.value / 100);
+  // 놓은 자리에 멈춘다. 손으로 끌어 양 끝 6% 안에 놓았을 때만 끝에 붙인다 (키보드는 1%씩 그대로)
+  let hand = false; dim.addEventListener('pointerdown', () => { hand = true; });
+  dim.onchange = () => { if (hand && mode.v < .06) mode.to(0); else if (hand && mode.v > .94) mode.to(1); hand = false; };
+}
+
+/* ───────── 5-1. 히어로 + 드론쇼 연출 ───────── */
+const audio = { ctx: null, on: false, level: 0, beat: 0 };
+
+function initSwarm() {
+  const cv = $('#swarm'), hero = $('.hero'), small = Math.min(innerWidth, innerHeight) <= 600;
+  const swarm = new Swarm(cv, { count: small ? 11000 : 24000 });
+  const HOLD = 6.2, list = $('.shapes'); let idx = 0, held = 0;
+  const btns = HERO_ORDER.map((n, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = SHAPES[n].label; b.onclick = () => go(i); li.append(b); list.append(li); return b; });
+  const mark = () => btns.forEach((b, i) => { b.setAttribute('aria-current', String(i === idx)); b.style.setProperty('--p', 0); });
+  const go = i => { idx = (i + HERO_ORDER.length) % HERO_ORDER.length; held = 0; mark(); swarm.morph(HERO_ORDER[idx]); if (REDUCED) wake(); };
+  mark();
+  if (!swarm.ok) return;
+
+  const sections = $$('[data-swarm]'); let stage = 'hero';
+  const layout = () => {
+    const narrow = NARROW.matches;
+    let y = .1;
+    if (narrow) { // 헤더와 제목 사이의 빈 공간에 형상을 맞춘다
+      const H = hero.offsetHeight, room = Math.max(90, $('.copy', hero).offsetTop - 70), hz = 70 + room * .8;
+      swarm.resize(); swarm.fit = Math.min(swarm.fit, room * .8 / (H / 2 * .58 * 1.95)); y = 1 - 2 * hz / H - swarm.water * swarm.fit * .58;
+    }
+    swarm.offTo = stage === 'hero' ? (narrow ? [0, y] : [.44, y]) : stage === 'cabin' ? (narrow ? [0, .4] : [swarm.aspect > 1.9 ? -.5 : -.44, .02]) : [0, 0];
+    const hz = swarm.water * swarm.fit * 2.9 / 5 + y;
+    hero.style.setProperty('--hz', ((1 - hz) / 2 * 100).toFixed(2) + '%');
+  };
+  // 불투명한 섹션에서는 맞닿은 드론쇼 구간을 미리 준비한다 (설치 과정 → 상담의 오두막)
+  const kind = s => s.dataset.swarm || s.nextElementSibling?.dataset.swarm || s.previousElementSibling?.dataset.swarm || (s.matches('footer') ? 'cabin' : 'scatter');
+  const setStage = sec => { const s = kind(sec); if (s === stage) return; stage = s; layout(); swarm.morph(s === 'hero' ? HERO_ORDER[idx] : s); held = 0; swarm.held = false; swarm.mouseTo[2] = 0; };
+  addEventListener('resize', () => { swarm.resize(); layout(); });
+  document.fonts?.ready.then(layout);
+  layout(); swarm.off = [...swarm.offTo]; swarm.morph(HERO_ORDER[0]); view.on(setStage);
+  mode.subs.push(v => { swarm.warm = v; });
+
+  // 포인터: 가까이 가면 흩어지고, 드래그하면 돌고, 누르면 다음 형상
+  let down = null, still = 0;
+  const at = e => [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2];
+  addEventListener('pointermove', e => {
+    if (stage === 'scatter' || stage === 'hero' || stage === 'cabin') { const [x, y] = at(e); if (swarm.mouse[2] < .05) { swarm.mouse[0] = x; swarm.mouse[1] = y; } swarm.mouseTo = [x, y, 1]; still = 0; }
+    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; down.d += Math.abs(dx) + Math.abs(dy); swarm.vel = [dx * .0022, dy * .0014]; down.x = e.clientX; down.y = e.clientY; }
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { swarm.mouseTo[2] = 0; });
+  hero.addEventListener('pointerdown', e => { if (e.target.closest('a,button') || e.button) return; down = { x: e.clientX, y: e.clientY, d: 0 }; swarm.held = true; });
+  const up = e => { if (down && e.type === 'pointerup' && down.d < 8) { swarm.burst(...at(e)); go(idx + 1); } down = null; swarm.held = false; if (e.pointerType !== 'mouse') swarm.mouseTo[2] = 0; };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+  const visible = new Set(), footer = $('footer');
+  // 푸터(능선 포함)가 올라온 만큼 0→1. 화면 절반이나 푸터의 90%가 보이면 다 사라진다
+  const leaving = () => { const h = innerHeight, r = footer.getBoundingClientRect(); return clamp((h * 1.08 - r.top) / Math.min(h * .5, r.height * .9)); };
+  let asleep = false; const rouse = () => { if (asleep && leaving() < 1) { asleep = false; loop.on = visible.size > 0; wake(); } };
+  addEventListener('scroll', rouse, { passive: true }); addEventListener('resize', rouse);
+  const loop = { on: false, fn: dt => {
+    if (stage === 'hero' && !REDUCED && swarm.m >= 1 && !down) { held += dt; btns[idx].style.setProperty('--p', clamp(held / HOLD).toFixed(3)); if (held > HOLD) go(idx + 1); }
+    if ((still += dt) > 1.1) swarm.mouseTo[2] = 0; // 손이 멈추면 드론이 제자리로 돌아온다
+    const k = 1 - Math.exp(-dt * 2.5);
+    swarm.alpha = lerp(swarm.alpha, stage === 'scatter' ? .75 : 1, k); swarm.dim = lerp(swarm.dim, 1, k);
+    // 물에 비친 빛은 히어로에서만. 스크롤하면 먼저 사라진다.
+    swarm.mirror = stage === 'hero' ? clamp(1 - scrollY / innerHeight * 2.2) * (NARROW.matches ? .4 : 1) : 0;
+    swarm.beat = audio.beat;
+    const go = leaving(); swarm.gone = Math.abs(go - swarm.gone) < .004 ? go : lerp(swarm.gone, go, 1 - Math.exp(-dt * 9));
+    swarm.frame(dt);
+    if (go >= 1 && swarm.gone >= 1) { asleep = true; loop.on = false; } // 다 사라지면 계산을 멈춘다
+  } };
+  loops.push(loop);
+  const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)); loop.on = visible.size > 0 && !asleep; if (loop.on) wake(); });
+  sections.forEach(s => io.observe(s));
+  window.LYSBO = { swarm, mode, go };
+  return swarm;
+}
+
+/* ───────── 현재 섹션: 메뉴, 진행 바, 드론쇼가 함께 쓰는 기준 하나 ─────────
+   창 크기가 바뀌면 보던 섹션과 그 안의 위치를 되살린다. 기준점은 사용자가 스크롤할 때만 새로 잡으므로
+   몇 번을 줄였다 늘려도 처음 보던 자리로 돌아온다. */
+const view = {
+  secs: [], sec: null, subs: [], anchor: null, expect: -1, w: 0, h: 0,
+  find() { let hit = this.secs[0]; for (const e of this.secs) if (e.getBoundingClientRect().top <= innerHeight * .5) hit = e; return hit; },
+  update() { const s = this.find(); if (s !== this.sec) { this.sec = s; this.subs.forEach(f => f(s)); } },
+  on(f) { this.subs.push(f); if (this.sec) f(this.sec); },
+  remember() {
+    const el = this.find(), r = el.getBoundingClientRect(), head = $('h2,.lit', el), y = head ? head.getBoundingClientRect().top : -1;
+    this.anchor = el !== this.secs[0] && y >= 0 && y < innerHeight * .8 ? { head, y: y / innerHeight, px: y } : { el, f: (innerHeight * .5 - r.top) / r.height, top: scrollY < 2 };
+  },
+  restore() {
+    const a = this.anchor; if (!a) return;
+    const y = a.top ? 0 : a.head ? a.head.getBoundingClientRect().top + scrollY - (a.px < 200 ? a.px : a.y * innerHeight) : a.el.getBoundingClientRect().top + scrollY + a.el.offsetHeight * a.f - innerHeight * .5;
+    scrollTo({ top: Math.max(0, y), behavior: 'instant' }); this.expect = scrollY;
+  },
+  init() {
+    this.secs = $$('main>section,footer'); this.w = innerWidth; this.h = innerHeight;
+    addEventListener('scroll', () => { if (innerWidth === this.w && Math.abs(scrollY - this.expect) > 1.5) { this.expect = -1; this.remember(); } this.update(); }, { passive: true });
+    this.update(); this.remember();
+  },
+  /** 다른 크기 조정이 모두 끝난 뒤 돌도록 맨 마지막에 등록한다 */
+  watchResize() {
+    const mouse = matchMedia('(hover:hover)');
+    addEventListener('resize', () => {
+      // 휴대폰 주소창과 키보드는 높이만 바꾼다. 이때는 위치를 건드리지 않는다
+      if (innerWidth !== this.w || (mouse.matches && innerHeight !== this.h)) this.restore();
+      this.w = innerWidth; this.h = innerHeight; this.update();
+    });
+  },
+};
+
+/* ───────── 5-0. 내비게이션: 현재 섹션을 따라가는 빛 + 전체 화면 메뉴 ───────── */
+function initNav() {
+  const nav = $('#nav'), ul = $('ul', nav), burger = $('#burger'), wide = matchMedia('(min-width:1100px)'), rest = $$('main,footer,.totop');
+  const links = $$('a', ul), talk = $('.talk'), items = [...links, talk].map(a => ({ a, sec: $(a.getAttribute('href')) }));
+  links.forEach((a, i) => a.style.setProperty('--i', i));
+  // 진행 바: 넓은 화면에서는 빛의 끝이 현재 메뉴 이름 아래에 오도록 스크롤 위치와 메뉴 위치를 짝짓는다
+  const rail = $('.rail'); let stops = [];
+  const measure = () => {
+    const end = Math.max(1, document.documentElement.scrollHeight - innerHeight), W = rail.offsetWidth;
+    const at = items.map(({ a, sec }) => { const r = a.getBoundingClientRect(); return { y: sec.getBoundingClientRect().top + scrollY - innerHeight * .5, l: (r.left + 22) / W, r: r.right / W }; });
+    stops = [[0, 0], ...(wide.matches ? at.flatMap((p, i) => at[i + 1] ? [[p.y, p.l], [lerp(p.y, at[i + 1].y, .86), p.r]] : [[p.y, p.l]]) : []), [end, 1]]; fill();
+  };
+  const fill = () => { let i = 1; while (i < stops.length - 1 && scrollY > stops[i][0]) i++; const [a, b] = [stops[i - 1], stops[i]]; rail.style.setProperty('--pg', lerp(a[1], b[1], clamp((scrollY - a[0]) / Math.max(1, b[0] - a[0]))).toFixed(4)); };
+  view.on(sec => { let hit = null; for (const { a, sec: t } of items) if (t === sec || t.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING) hit = a; items.forEach(({ a }) => a === hit ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')); });
+  const open = v => { nav.classList.toggle('open', v); document.documentElement.classList.toggle('menu-open', v); burger.setAttribute('aria-expanded', String(v)); burger.setAttribute('aria-label', v ? '메뉴 닫기' : '메뉴 열기'); rest.forEach(e => { e.inert = v; }); };
+  const isOpen = () => nav.classList.contains('open');
+  burger.onclick = () => open(!isOpen());
+  addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { open(false); burger.focus(); } });
+  wide.addEventListener('change', () => { open(false); measure(); });
+  // 섹션 이동: 제목이 헤더 바로 아래에 오게 맞춘다
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const id = a.getAttribute('href'), sec = $(id); if (!sec) return; e.preventDefault(); open(false);
+    const y = el => el.getBoundingClientRect().top + scrollY, h = $('h2', sec), top = $('.top').offsetHeight;
+    const to = id === '#top' ? 0 : id === '#talk' && NARROW.matches ? y(sec) : y(h) - top - (id === '#music' ? 4 : 24);
+    scrollTo({ top: to, behavior: REDUCED ? 'auto' : 'smooth' }); history.replaceState(null, '', id === '#top' ? location.pathname + location.search : id);
+    const f = id === '#top' ? $('.brand') : h; if (f !== a) { if (f === h) f.tabIndex = -1; f.focus({ preventScroll: true }); }
+  });
+  addEventListener('scroll', fill, { passive: true });
+  const ro = new ResizeObserver(measure); [document.body, nav].forEach(e => ro.observe(e)); addEventListener('resize', measure); measure();
+  // TOP 버튼: 푸터가 버튼 높이만큼 올라왔을 때 켜진다
+  const up = $('.totop'); new IntersectionObserver(es => up.classList.toggle('lit-up', es[es.length - 1].isIntersecting), { rootMargin: '0px 0px -96px 0px' }).observe($('footer'));
+}
+
+/* ───────── 5-2. 스크롤을 따라 켜지는 문장 ───────── */
+function initLit() {
+  const els = $$('.lit').map(p => { const words = p.textContent.trim().split(/\s+/); p.textContent = ''; const spans = words.map((w, i) => { const s = document.createElement('span'); s.textContent = w; p.append(s, i < words.length - 1 ? ' ' : ''); return s; }); return { p, spans }; });
+  const ol = $('.steps ol');
+  const run = () => {
+    for (const { p, spans } of els) {
+      const r = p.getBoundingClientRect(), t = REDUCED ? 1 : clamp((innerHeight * .88 - r.top) / (innerHeight * .42 + r.height * .5));
+      spans.forEach((s, i) => { const v = t * (spans.length + 3) - i; const e = clamp(v / 2.5); s.style.setProperty('--o', (.14 + e * .86).toFixed(3)); s.style.setProperty('--h', Math.sin(e * Math.PI).toFixed(3)); });
+    }
+    const r = ol.getBoundingClientRect(); ol.style.setProperty('--f', REDUCED ? 1 : clamp((innerHeight * .85 - r.top) / (innerHeight * .5)).toFixed(3));
+  };
+  addEventListener('scroll', run, { passive: true }); addEventListener('resize', run); run();
+}
+
+/* ───────── 5-3. 오두막 작업실: 창밖 오로라 + 난로 불 (프래그먼트 셰이더) ───────── */
+function initRoom() {
+  const room = $('#room'), cv = $('canvas', room), svg = $('#roomSvg'), gl = cv.getContext('webgl', { alpha: false, antialias: false });
+  let view = [800, 450, 1];
+  const size = () => {
+    // 데스크 중심(x=860)을 늘 화면 정중앙에 둔다. 좁아지면 난로~화분(1280)이 다 보이도록 줄이고, 남는 높이는 벽과 바닥으로 채운다.
+    const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(W / 1280, Math.max(W / 2200, H / 900)), vw = W / k, vh = H / k, extra = vh - 900;
+    const vb = [860 - vw / 2, extra > 0 ? -extra * .35 : -extra / 2, vw, vh]; svg.setAttribute('viewBox', vb.join(' '));
+    const d = Math.min(devicePixelRatio || 1, 1.25); cv.width = W * d; cv.height = H * d;
+    view = [vb[0] + vb[2] / 2, vb[1] + vb[3] / 2, cv.width / vw]; if (gl) gl.viewport(0, 0, cv.width, cv.height);
+  };
+  size(); addEventListener('resize', size); if (!gl) return;
+  const { p, u } = program(gl, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', `precision highp float;
+  uniform vec2 uR; uniform vec3 uV; uniform float uT,uM;
+  float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  float fb(vec2 p){return n(p)*.55+n(p*2.1+3.)*.28+n(p*4.3+7.)*.17;}
+  vec3 aur(vec2 p){ vec3 c=vec3(0.);
+    for(int i=0;i<4;i++){ float k=float(i); float x=p.x*(1.05+k*.28)+k*4.1;
+      float base=.36+k*.095+.12*sin(x*2.2+uT*.22+k*1.3)+.1*(n(vec2(x*2.6,uT*.16+k))-.5);
+      float y=p.y-base; float ray=.3+.95*n(vec2(x*26.+sin(uT*.21+k)*3.,uT*.45+k*5.))*n(vec2(x*7.-uT*.2,k*9.+uT*.1))*1.7;
+      float len=.09+.3*n(vec2(x*3.4+uT*.12,k*3.)); float v=smoothstep(-.025,.03,y)*exp(-max(y,0.)/len);
+      vec3 g=mix(vec3(.22,1.,.6),vec3(.2,.62,.86),smoothstep(.02,.2,y)); g=mix(g,vec3(.62,.3,.95),smoothstep(.14,.4,y));
+      c+=g*v*ray*(.95-.16*k); }
+    return c; }
+  float ridge(float x,float s,float o){return o+.17*fb(vec2(x*s,s))+.05*abs(sin(x*s*1.7));}
+  vec3 sky(vec2 p){ vec3 c=mix(vec3(.03,.1,.17),vec3(.008,.022,.06),smoothstep(.15,.9,p.y)); vec2 g=floor(p*150.); float s=h(g); c+=step(.9945,s)*(.35+.4*sin(uT*2.+s*900.))*vec3(.8,.92,1.); return c+aur(p)*mix(1.05,.3,uM); }
+  vec3 outside(vec2 p){ float W=.17; vec2 q=p; bool wat=p.y<W; if(wat){ q.y=2.*W-p.y; q.x+=sin(p.y*160.+uT*1.4)*.006*(1.+(W-p.y)*9.); }
+    vec3 c=sky(q); float r1=ridge(q.x+1.,2.1,W+.1),r2=ridge(q.x+5.,3.,W-.02);
+    if(q.y<r1){ float sn=smoothstep(.05,.0,abs(q.y-r1))*(.4+.6*n(q*42.)); c=mix(vec3(.035,.085,.14),vec3(.24,.42,.5),sn*.75)+aur(vec2(q.x,.52))*.05; }
+    if(q.y<r2) c=vec3(.014,.04,.075);
+    for(int i=0;i<7;i++){ float k=float(i); vec2 v=vec2(.2+k*.17+.06*sin(k*9.),W+.017+.012*sin(k*5.)); float d=length((q-v)*vec2(1.,wat?.35:1.)); c+=vec3(1.,.56,.2)*(.00012/(d*d+.00006))*(.45+.3*uM); }
+    if(wat) c*=.5;
+    for(int i=0;i<3;i++){ float k=float(i)+1.; vec2 f=p*(9.+k*7.); f.y+=uT*(.9+.3*k); f.x+=sin(uT*.4+f.y*.5)*.5; vec2 id=floor(f); vec2 o=vec2(h(id+k),h(id+k*7.)); float d=length(fract(f)-.2-.6*o); c+=smoothstep(.09,.0,d)*step(.55,h(id*1.3+k))*(.16+.34*uM); }
+    return c; }
+  vec3 fire(vec2 q){ float x=(q.x-.5)*2.; float t=uT; float w=fb(vec2(q.x*4.,q.y*2.6-t*1.5))+.45*fb(vec2(q.x*9.+t*.3,q.y*5.-t*2.6)); float f=w*1.35-q.y*1.12-x*x*.6+.1; f=clamp(f,0.,1.)*(.9+.1*sin(t*9.)); vec3 c=vec3(1.7,.62,.14)*f*1.5+vec3(1.,.75,.35)*pow(f,3.)*2.2; c+=vec3(.9,.2,.05)*smoothstep(.2,.0,q.y)*(.4+.6*n(vec2(q.x*16.,t*.8))); return c*mix(.05,1.,uM)+vec3(.012,.012,.02); }
+  void main(){ vec2 s=vec2(gl_FragCoord.x-uR.x*.5,uR.y*.5-gl_FragCoord.y)/uV.z+uV.xy; vec3 c=vec3(0.);
+    if(s.x>490.&&s.x<1190.&&s.y>100.&&s.y<570.) c=outside(vec2((s.x-500.)/450.,(560.-s.y)/450.));
+    else if(s.x>260.&&s.x<420.&&s.y>558.&&s.y<692.) c=fire(vec2((s.x-268.)/144.,(684.-s.y)/118.));
+    gl_FragColor=vec4(1.-exp(-c*1.25),1.); }`);
+  gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const l = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+  let t = 12;
+  whileVisible(room, dt => { if (!REDUCED) t += dt; gl.uniform2f(u.uR, cv.width, cv.height); gl.uniform3fv(u.uV, view); gl.uniform1f(u.uT, t); gl.uniform1f(u.uM, mode.v); gl.drawArrays(gl.TRIANGLES, 0, 3); });
+}
+
+/* ───────── 5-4. 탈부착 조명과 앱 ───────── */
+function initLamps() {
+  const box = $('#wallset'), list = $('#lampList'), rc = $('#lampC'), rb = $('#lampB');
+  const slots = [[20, 27], [50, 27.5], [84, 38], [15, 66], [82, 66]].map(([x, y]) => { const el = document.createElement('span'); el.className = 'slot'; el.style.left = x + '%'; el.style.top = y + '%'; box.append(el); return { x, y, el, lamp: null }; });
+  const lamps = [['line', '라인', 18, 1, .15, .8], ['puck', '퍽', 40, null, .75, .7], ['orb', '오브', 60, 4, .95, .75], ['tube', '튜브', 82, null, .4, .7]].map(([k, name, hx, slot, c, b]) => ({ k, name, hx, hy: 90.4, slot: null, start: slot, c, b }));
+  let sel = lamps[0];
+  const paint = () => {
+    for (const l of lamps) {
+      const on = l.slot !== null, p = on ? slots[l.slot] : { x: l.hx, y: l.hy };
+      if (!l.dragging) { l.x = p.x; l.y = p.y; }
+      for (const el of [l.el, l.halo]) { el.style.setProperty('--x', l.x); el.style.setProperty('--y', l.y); }
+      for (const el of [l.el, l.halo, l.dot]) { el.style.setProperty('--c', l.c); el.style.setProperty('--b', l.b); el.classList.toggle('on', on); }
+      l.el.setAttribute('aria-pressed', String(l === sel)); l.row.setAttribute('aria-pressed', String(l === sel)); l.state.textContent = on ? '켜짐' : '떼어둠';
+      l.el.setAttribute('aria-label', `${l.name} 조명, ${on ? '켜짐. 누르면 뗍니다' : '떼어둠. 누르면 붙입니다'}`);
+    }
+    slots.forEach(s => s.el.classList.toggle('full', !!s.lamp));
+    rc.value = sel.c * 100; rb.value = sel.b * 100; rc.style.setProperty('--tg', `color-mix(in oklab,var(--aurora),var(--ember) ${sel.c * 100}%)`);
+  };
+  const place = (l, i) => { if (l.slot !== null) slots[l.slot].lamp = null; l.slot = i; if (i !== null) slots[i].lamp = l; };
+  const toggle = l => { if (l.slot !== null) place(l, null); else { const i = slots.findIndex(s => !s.lamp); if (i >= 0) place(l, i); } };
+  const nearest = l => { let best = null, bd = 13; slots.forEach((s, i) => { if (s.lamp && s.lamp !== l) return; const d = Math.hypot(s.x - l.x, (s.y - l.y) * .74); if (d < bd) { bd = d; best = i; } }); return best; };
+  for (const l of lamps) {
+    l.halo = document.createElement('span'); l.halo.className = 'halo lamp-c'; l.halo.style.setProperty('--lc', 'color-mix(in oklab,var(--aurora),var(--ember) calc(var(--c)*100%))'); box.append(l.halo);
+    l.el = document.createElement('button'); l.el.type = 'button'; l.el.className = 'lamp'; l.el.dataset.k = l.k; l.el.append(document.createElement('i'));
+    const li = document.createElement('li'); l.row = document.createElement('button'); l.row.type = 'button'; l.dot = document.createElement('i'); l.state = document.createElement('small'); l.row.append(l.dot, l.name, l.state); li.append(l.row); list.append(li);
+    l.row.onclick = () => { sel = l; paint(); };
+    let moved = 0, from = null;
+    l.el.addEventListener('pointerdown', e => { if (e.button) return; l.el.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY]; moved = 0; sel = l; paint(); });
+    l.el.addEventListener('pointermove', e => {
+      if (!from) return; moved = Math.max(moved, Math.hypot(e.clientX - from[0], e.clientY - from[1])); if (moved < 6) return;
+      if (!l.dragging) { l.dragging = true; l.el.classList.add('drag'); place(l, null); }
+      const r = box.getBoundingClientRect(); l.x = clamp((e.clientX - r.left) / r.width * 100, 3, 97); l.y = clamp((e.clientY - r.top) / r.height * 100, 3, 97);
+      const n = nearest(l); slots.forEach((s, i) => s.el.classList.toggle('near', i === n)); paint();
+    });
+    const end = () => { if (!from) return; from = null; if (l.dragging) { place(l, nearest(l)); l.dragging = false; l.el.classList.remove('drag'); slots.forEach(s => s.el.classList.remove('near')); paint(); } };
+    l.el.addEventListener('pointerup', end); l.el.addEventListener('pointercancel', end);
+    l.el.addEventListener('click', () => { if (moved >= 6) { moved = 0; return; } sel = l; toggle(l); paint(); });
+  }
+  lamps.forEach(l => box.append(l.el)); lamps.forEach(l => l.start !== null && place(l, l.start));
+  rc.oninput = () => { sel.c = rc.value / 100; paint(); }; rb.oninput = () => { sel.b = rb.value / 100; paint(); };
+  paint();
+}
+
+/* ───────── 5-5. 음악: Web Audio 합성 + 빛 커튼 ───────── */
+const TRACKS = [
+  { name: '오로라 앰비언트', bpm: 62, chords: [[50, 57, 61, 66], [47, 54, 57, 62], [43, 50, 59, 66], [45, 52, 59, 61]], kick: [0], hat: [], pluck: .3, crackle: 0, cut: 900 },
+  { name: '모닥불 로파이', bpm: 74, chords: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]], kick: [0, 7, 10], hat: [4, 12], pluck: .28, crackle: .5, cut: 700 },
+  { name: '새벽 작업', bpm: 96, chords: [[45, 52, 55, 60], [41, 48, 57, 60], [48, 55, 59, 64], [43, 50, 59, 62]], kick: [0, 4, 8, 12], hat: [2, 6, 10, 14], pluck: .5, crackle: 0, cut: 1300 },
+];
+function initMusic() {
+  const sec = $('#music'), cv = $('canvas', sec), g = cv.getContext('2d'), play = $('#play'), mute = $('#mute'), box = $('.tracks');
+  let track = 0, step = 0, nextAt = 0, timer = 0, master, wet, an, bins, noise;
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+  const setup = () => {
+    const x = audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = x.createGain(); master.gain.value = 0; an = x.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .8; bins = new Uint8Array(an.frequencyBinCount);
+    const comp = x.createDynamicsCompressor(); master.connect(comp); comp.connect(an); an.connect(x.destination);
+    const ir = x.createBuffer(2, x.sampleRate * 2.6, x.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2.8; }
+    const cv2 = x.createConvolver(); cv2.buffer = ir; wet = x.createGain(); wet.gain.value = .5; wet.connect(cv2); cv2.connect(master);
+    noise = x.createBuffer(1, x.sampleRate, x.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  };
+  const tone = (type, f, t, a, d, v, cut) => { const x = audio.ctx, o = x.createOscillator(), e = x.createGain(), l = x.createBiquadFilter(); o.type = type; o.frequency.value = f; o.detune.value = Math.random() * 10 - 5; l.type = 'lowpass'; l.frequency.value = cut; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + a); e.gain.exponentialRampToValueAtTime(.0001, t + a + d); o.connect(l); l.connect(e); e.connect(master); e.connect(wet); o.start(t); o.stop(t + a + d + .05); };
+  const hiss = (t, d, v, f) => { const x = audio.ctx, s = x.createBufferSource(), e = x.createGain(), l = x.createBiquadFilter(); s.buffer = noise; l.type = 'highpass'; l.frequency.value = f; e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(l); l.connect(e); e.connect(master); s.start(t, Math.random() * .8); s.stop(t + d + .02); };
+  const kick = t => { const x = audio.ctx, o = x.createOscillator(), e = x.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + .14); e.gain.setValueAtTime(.5, t); e.gain.exponentialRampToValueAtTime(.0001, t + .4); o.connect(e); e.connect(master); o.start(t); o.stop(t + .45); };
+  const schedule = () => {
+    const x = audio.ctx, T = TRACKS[track], s16 = 60 / T.bpm / 4; if (nextAt < x.currentTime) nextAt = x.currentTime + .05;
+    while (nextAt < x.currentTime + .3) {
+      const q = step % 16, ch = T.chords[Math.floor(step / 16) % T.chords.length], bar = s16 * 16;
+      if (q === 0) { ch.forEach(m => tone('triangle', hz(m), nextAt, bar * .3, bar * .95, .085, T.cut)); tone('sine', hz(ch[0] - 12), nextAt, .05, bar * .9, .2, 300); }
+      if (T.kick.includes(q)) kick(nextAt);
+      if (T.hat.includes(q)) hiss(nextAt, .07, .05, 6500);
+      if (q % 2 === 0 && Math.random() < T.pluck) tone('sine', hz(ch[Math.floor(Math.random() * 4)] + 24), nextAt, .008, 1.3, .085, 3000);
+      if (Math.random() < T.crackle) hiss(nextAt + Math.random() * s16, .015, .11 * Math.random(), 2200);
+      nextAt += s16; step++;
+    }
+  };
+  const start = () => { if (!audio.ctx) setup(); audio.ctx.resume(); audio.on = true; step = 0; nextAt = 0; clearInterval(timer); timer = setInterval(schedule, 90); schedule(); const n = audio.ctx.currentTime; master.gain.cancelScheduledValues(n); master.gain.setTargetAtTime(.8, n, .25); ui(); };
+  const stop = () => { audio.on = false; clearInterval(timer); if (audio.ctx) { const n = audio.ctx.currentTime; master.gain.cancelScheduledValues(n); master.gain.setTargetAtTime(0, n, .15); setTimeout(() => { if (!audio.on) audio.ctx.suspend(); }, 900); } ui(); };
+  const ui = () => { play.classList.toggle('on', audio.on); play.setAttribute('aria-label', audio.on ? '음악 멈추기' : '음악 재생'); mute.hidden = !audio.on; tb.forEach((b, i) => b.setAttribute('aria-pressed', String(i === track))); };
+  const tb = TRACKS.map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t.name; b.onclick = () => { track = i; start(); }; box.append(b); return b; });
+  play.onclick = () => audio.on ? stop() : start(); mute.onclick = stop; ui();
+  document.addEventListener('visibilitychange', () => { if (audio.on) { if (document.hidden) { clearInterval(timer); audio.ctx.suspend(); } else { audio.ctx.resume(); timer = setInterval(schedule, 90); } } });
+
+  // 분석: 어느 섹션에 있든 박자를 드론쇼와 공유한다
+  let avg = 0;
+  const analyse = dt => {
+    let b = 0; if (audio.on && an) { an.getByteFrequencyData(bins); for (let i = 1; i < 4; i++) b += bins[i] / 765; }
+    avg = lerp(avg, b, 1 - Math.exp(-dt * 1.2)); const hit = clamp((b - avg) * 5); audio.beat = Math.max(hit, audio.beat * Math.exp(-dt * 5)); if (audio.beat < .002) audio.beat = 0;
+    audio.level = lerp(audio.level, audio.on ? 1 : 0, 1 - Math.exp(-dt * 2));
+  };
+  loops.unshift({ get on() { return audio.on || audio.beat > 0; }, fn: analyse });
+
+  let W, H, D; const size = () => { D = Math.min(devicePixelRatio || 1, 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D; g.setTransform(D, 0, 0, D, 0, 0); }; size(); addEventListener('resize', size);
+  const rip = []; sec.addEventListener('pointermove', e => { const r = sec.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, l = rip[rip.length - 1]; if (!l || Math.abs(l.x - x) > .05) { rip.push({ x, a: 1, r: 0 }); if (rip.length > 14) rip.shift(); } }, { passive: true });
+  const A = [116, 240, 187], V = [141, 125, 240], E = [255, 157, 82], K = [224, 80, 47], mix3 = (a, b, t) => a.map((v, i) => Math.round(lerp(v, b[i], t)));
+  const heights = []; let t = 0;
+  whileVisible(sec, dt => {
+    if (!REDUCED) t += dt; if (!audio.on) analyse(dt);
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    const gap = clamp(W / 64, 13, 26), n = Math.ceil(W / gap) + 1, lo = mix3(A, E, mode.v), hi = mix3(V, K, mode.v);
+    for (const r of rip) { r.r += dt * .5; r.a *= Math.exp(-dt * 1.8); }
+    for (let i = 0; i < n; i++) {
+      const u = i / n, c = Math.abs(u - .55) * 1.8;
+      let f = 0; if (audio.on && an) { const q = 2 + (c ** 1.5) * 95, k = Math.floor(q); f = lerp(bins[k], bins[k + 1], q - k) / 255; }
+      const wave = .5 + .5 * Math.sin(u * 9 + t * .7) * Math.sin(u * 4.3 - t * .43), idle = .1 + wave * .15;
+      let e = idle + audio.level * (f * .52 + audio.beat * .16 * (1 - c * .6)); let touch = 0; for (const r of rip) touch += r.a * Math.exp(-((Math.abs(u - r.x) - r.r) ** 2) * 500); e += Math.min(touch, 1) * .13;
+      heights[i] = lerp(heights[i] ?? e, e, 1 - Math.exp(-dt * 9)); const hgt = heights[i] * H * .82;
+      const x = i * gap, y0 = H * .8 + Math.sin(u * 5.5 + t * .35) * H * .045, a = .32 + heights[i] * .9, col = mix3(lo, hi, .2 + .3 * Math.sin(u * 5 - t * .3));
+      const grd = g.createLinearGradient(0, y0, 0, y0 - hgt); grd.addColorStop(0, `rgba(${lo},${a})`); grd.addColorStop(.35, `rgba(${col},${a * .6})`); grd.addColorStop(1, `rgba(${hi},0)`);
+      g.fillStyle = grd; g.globalAlpha = .22; g.fillRect(x - gap * 1.3, y0 - hgt, gap * 2.6, hgt); g.globalAlpha = 1; g.fillRect(x - 1.75, y0 - hgt, 3.5, hgt);
+      const ref = g.createLinearGradient(0, y0, 0, y0 + hgt * .3); ref.addColorStop(0, `rgba(${lo},${a * .28})`); ref.addColorStop(1, `rgba(${lo},0)`); g.fillStyle = ref; g.fillRect(x - gap * .5, y0, gap, hgt * .3);
+    }
+    play.style.setProperty('--beat', audio.beat.toFixed(3));
+  });
+}
+
+/* ───────── 5-6. 데스크테리어 ───────── */
+function initDesk() {
+  const NS = 'http://www.w3.org/2000/svg', k = $('#keys');
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) { if (r === 3 && c > 3 && c < 8) continue; const e = document.createElementNS(NS, 'rect'), w = r === 3 && c === 3 ? 28 + 4 * 34 : 28; Object.entries({ x: 533 + c * 34, y: 312 + r * 38, width: w, height: 31, rx: 6 }).forEach(([a, v]) => e.setAttribute(a, v)); k.append(e); }
+  // 소품은 늘 다 보이게: 좁아질수록 양옆의 빈 상판(1600→1340)을 줄이고 위아래 상판(640→960)을 늘린다
+  const flat = $('#flat'), size = () => {
+    const W = flat.clientWidth, t = clamp((1100 - W) / 500), vh = lerp(640, 960, t), cap = Math.max(Math.min(innerHeight - 90, 320), innerHeight - 300);
+    const h = Math.min(W * vh / lerp(1600, 1340, t), cap), vw = W * vh / h, x = lerp(800, 813, t) - vw / 2, y = lerp(320, 345, t) - vh / 2;
+    flat.setAttribute('viewBox', [x, y, vw, vh].join(' ')); flat.style.height = h + 'px';
+    $$('.full', flat).forEach(e => Object.entries({ x, y, width: vw, height: vh }).forEach(([k, v]) => e.setAttribute(k, v)));
+    $('#grain').setAttribute('transform', `translate(${x} ${y}) scale(${vw / 1600} ${vh / 640})`);
+  };
+  size(); addEventListener('resize', size);
+  const bs = $$('.finish button'); bs.forEach(b => b.onclick = () => { $('#flat').dataset.f = b.dataset.f; bs.forEach(o => o.setAttribute('aria-pressed', String(o === b))); });
+}
+
+/* ───────── 5-7. 상담 폼 (샘플: 전송하지 않음) ───────── */
+function initForm(swarm) {
+  const form = $('#form'), err = $('.err', form), done = $('#done');
+  form.onsubmit = e => {
+    e.preventDefault(); const name = form.elements.name, contact = form.elements.contact, v = contact.value.trim();
+    const okContact = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) || v.replace(/\D/g, '').length >= 9;
+    const bad = !name.value.trim() ? [name, '이름을 입력해 주세요.'] : !okContact ? [contact, '연락받을 전화번호나 이메일을 확인해 주세요.'] : null;
+    [name, contact].forEach(i => i.removeAttribute('aria-invalid'));
+    if (bad) { err.textContent = bad[1]; bad[0].setAttribute('aria-invalid', 'true'); bad[0].focus(); return; }
+    err.textContent = ''; done.firstElementChild.textContent = `${name.value.trim()}님, 상담 신청 화면은 여기까지입니다.`; form.hidden = true; form.style.display = 'none'; done.hidden = false; done.focus();
+    if (swarm?.ok) swarm.burst(NARROW.matches ? 0 : -.42, 0); mode.to(1);
+  };
+}
+
+view.init(); initMode(); initNav(); initLit(); initRoom(); initLamps(); initMusic(); initDesk();
+initForm(initSwarm());
+view.watchResize();
+</script>
+</body>
+</html>
